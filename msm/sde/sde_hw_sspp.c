@@ -14,6 +14,9 @@
 #include "sde_kms.h"
 #include "sde_hw_reg_dma_v1_color_proc.h"
 #include "sde_hw_vbif.h"
+#if defined(PXLW_IRIS_DUAL)
+#include "dsi_iris_api.h"
+#endif
 #include "hfi_color_proc.h"
 
 #define SDE_FETCH_CONFIG_RESET_VALUE   0x00000087
@@ -176,6 +179,13 @@ int sspp_subblk_offset(struct sde_hw_pipe *ctx,
 
 	return rc;
 }
+
+#if defined(PXLW_IRIS_DUAL)
+int iris_sspp_subblk_offset(struct sde_hw_pipe *ctx, int s_id, u32 *idx)
+{
+	return _sspp_subblk_offset(ctx, s_id, idx);
+}
+#endif
 
 static void sde_hw_sspp_update_multirect(struct sde_hw_pipe *ctx,
 		bool enable,
@@ -1618,6 +1628,14 @@ static void sde_hw_sspp_setup_img_size(struct sde_hw_pipe *ctx,
 
 	SDE_REG_WRITE(&ctx->hw, SSPP_SRC_IMG_SIZE + idx, img_size);
 }
+
+#if defined(PXLW_IRIS_DUAL)
+static void sde_hw_sspp_setup_csc_v2(struct sde_hw_pipe *ctx,
+		const struct sde_format *fmt, struct sde_csc_cfg *data)
+{
+	return iris_sde_hw_sspp_setup_csc_v2(ctx, fmt, data);
+}
+#endif
 
 static void _setup_layer_ops(struct sde_hw_pipe *c,
 		unsigned long features, unsigned long perf_features,

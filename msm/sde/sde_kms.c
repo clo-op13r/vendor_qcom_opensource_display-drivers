@@ -78,9 +78,21 @@
 #ifdef CONFIG_DRM_SDE_VM
 #include <linux/gunyah/gh_irq_lend.h>
 #endif
+#if defined(CONFIG_PXLW_IRIS) || defined(CONFIG_PXLW_SOFT_IRIS)
+#include "dsi_iris_api.h"
+#endif
 
 #define CREATE_TRACE_POINTS
 #include "sde_trace.h"
+#ifdef OPLUS_FEATURE_DISPLAY
+#include "../oplus/oplus_display_private_api.h"
+#include "../oplus/oplus_display_interface.h"
+#include "../oplus/oplus_onscreenfingerprint.h"
+#endif /* OPLUS_FEATURE_DISPLAY */
+
+#ifdef OPLUS_FEATURE_DISPLAY_ADFR
+#include "../oplus/oplus_adfr.h"
+#endif /* OPLUS_FEATURE_DISPLAY_ADFR */
 
 #if IS_ENABLED(CONFIG_SMMU_PROXY)
 #include <smmu-proxy/include/uapi/linux/qti-smmu-proxy.h>
@@ -1233,6 +1245,9 @@ static void _sde_kms_drm_check_dpms(struct drm_atomic_state *old_state,
 			old_mode = DRM_PANEL_EVENT_BLANK;
 			old_lp_mode = SDE_MODE_DPMS_OFF;
 		}
+#ifdef OPLUS_FEATURE_DISPLAY
+		oplus_check_refresh_rate(old_fps, new_fps);
+#endif /* OPLUS_FEATURE_DISPLAY */
 
 		if ((old_mode != new_mode) || (old_fps != new_fps)
 				|| (old_lp_mode != new_lp_mode)) {
@@ -1526,6 +1541,9 @@ static void sde_kms_prepare_commit(struct msm_kms *kms,
 	rc = pm_runtime_resume_and_get(sde_kms->dev->dev);
 	if (rc < 0) {
 		SDE_ERROR("failed to enable power resources %d\n", rc);
+#ifdef OPLUS_FEATURE_DISPLAY
+		SDE_MM_ERROR("DisplayDriverID@@407$$failed to enable power resources %d\n", rc);
+#endif /* OPLUS_FEATURE_DISPLAY */
 		SDE_EVT32(rc, SDE_EVTLOG_ERROR);
 		goto end;
 	}
@@ -1999,6 +2017,14 @@ static void sde_kms_complete_commit(struct msm_kms *kms,
 
 	for_each_old_crtc_in_state(old_state, crtc, old_crtc_state, i)
 		_sde_kms_release_splash_resource(sde_kms, crtc);
+
+#ifdef OPLUS_FEATURE_DISPLAY_ADFR
+	for_each_old_connector_in_state(old_state, connector,
+			old_conn_state, i) {
+		oplus_adfr_frame_done_te_source_vsync_switch(connector);
+		oplus_adfr_frame_done_mux_vsync_switch(connector);
+	}
+#endif /* OPLUS_FEATURE_DISPLAY_ADFR */
 
 	SDE_EVT32_VERBOSE(SDE_EVTLOG_FUNC_EXIT);
 	SDE_ATRACE_END("sde_kms_complete_commit");
@@ -2497,7 +2523,11 @@ static int _sde_kms_setup_displays(struct drm_device *dev,
 		.clk_ctrl = dsi_display_set_clk_state,
 		.clk_get_rate = dsi_display_get_clk_rate,
 		.idle_pc_ctrl = dsi_display_set_idle_pc_state,
+#ifdef OPLUS_FEATURE_DISPLAY
+		.set_power = oplus_display_set_power,
+#else /* OPLUS_FEATURE_DISPLAY */
 		.set_power = dsi_display_set_power,
+#endif /* OPLUS_FEATURE_DISPLAY */
 		.get_mode_info = dsi_conn_get_mode_info,
 		.get_dst_format = dsi_display_get_dst_format,
 		.post_kickoff = dsi_conn_post_kickoff,
@@ -2516,7 +2546,11 @@ static int _sde_kms_setup_displays(struct drm_device *dev,
 		.get_avr_step_fps = dsi_conn_get_avr_step_fps,
 		.process_dcs_cmd_bitmask = dsi_display_process_dcs_cmd_bitmask,
 		.dcs_cmd_tx = dsi_conn_dcs_cmd_tx,
+#ifdef OPLUS_FEATURE_DISPLAY
+		.prepare_commit = dsi_display_pre_commit,
+#else /* OPLUS_FEATURE_DISPLAY */
 		.prepare_commit = dsi_conn_prepare_commit,
+#endif /* OPLUS_FEATURE_DISPLAY */
 		.set_submode_info = dsi_conn_set_submode_blob_info,
 		.get_num_lm_from_mode = dsi_conn_get_lm_from_mode,
 		.update_transfer_time = dsi_display_update_transfer_time,
@@ -5724,8 +5758,17 @@ retry:
 				goto unlock;
 			}
 
-			if (lp != SDE_MODE_DPMS_LP1 || display_mode_active)
+			if (lp != SDE_MODE_DPMS_LP1 || display_mode_active) {
+#ifdef OPLUS_FEATURE_DISPLAY
+				if (oplus_ofp_video_mode_aod_fod_is_enabled() && oplus_ofp_get_aod_state()) {
+					DRM_INFO("video aod state is true, no need to set active to false\n");
+				} else {
+					crtc_state->active = false;
+				}
+#else
 				crtc_state->active = false;
+#endif /* OPLUS_FEATURE_DISPLAY */
+			}
 			++num_crtcs;
 		}
 	}

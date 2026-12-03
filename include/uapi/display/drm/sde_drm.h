@@ -1228,6 +1228,9 @@ struct sde_drm_privacy_layer_v2 {
 #define DRM_EVENT_RGB_HIST_WB_ERR 0X80000017
 #define DRM_EVENT_RGB_HIST_OFF 0X80000018
 #define DRM_EVENT_LSR_SSR 0X80000019
+#ifdef OPLUS_FEATURE_DISPLAY
+#define DRM_EVENT_TP_TOUCHDOWN 0x80000014 /* tp touch down event */
+#endif
 
 #ifndef DRM_MODE_FLAG_VID_MODE_PANEL
 #define DRM_MODE_FLAG_VID_MODE_PANEL        0x01

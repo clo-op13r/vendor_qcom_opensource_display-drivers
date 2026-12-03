@@ -34,6 +34,50 @@
 
 #define DSI_CUSTOM_CMD_SET_START_IDX 128
 
+#ifdef OPLUS_FEATURE_DISPLAY
+#ifdef OPLUS_TRACKPOINT_REPORT
+#include <soc/oplus/oplus_trackpoint_report.h>
+#define DSI_MM_ERR(fmt, ...)	\
+	do { \
+			DRM_DEV_ERROR(NULL, "[msm-dsi-error]: " fmt, ##__VA_ARGS__); \
+			display_exception_trackpoint_report(fmt, ##__VA_ARGS__); \
+		} while(0)
+#define DSI_MM_WARN(fmt, ...)	\
+	do { \
+			DRM_WARN("[msm-dsi-warn]: " fmt, ##__VA_ARGS__); \
+			display_info_trackpoint_report(fmt, ##__VA_ARGS__); \
+		} while(0)
+#define DSI_MM_INFO(fmt, ...)	\
+	do { \
+			DRM_DEV_INFO(NULL, "[msm-dsi-info]: " fmt, ##__VA_ARGS__); \
+			display_info_trackpoint_report(fmt, ##__VA_ARGS__); \
+		} while(0)
+#define DSI_MM_DEBUG(fmt, ...)	\
+	do { \
+			DRM_DEV_DEBUG(NULL, "[msm-dsi-debug]: " fmt, ##__VA_ARGS__); \
+			display_info_trackpoint_report(fmt, ##__VA_ARGS__); \
+		} while(0)
+#else
+#define DSI_MM_ERR(fmt, ...)	\
+	do { \
+			DRM_DEV_ERROR(NULL, "[msm-dsi-error]: " fmt, ##__VA_ARGS__); \
+		} while(0)
+#define DSI_MM_WARN(fmt, ...)	\
+	do { \
+			DRM_WARN("[msm-dsi-warn]: " fmt, ##__VA_ARGS__); \
+		} while(0)
+#define DSI_MM_INFO(fmt, ...)	\
+	do { \
+			DRM_DEV_INFO(NULL, "[msm-dsi-info]: " fmt, ##__VA_ARGS__); \
+		} while(0)
+#define DSI_MM_DEBUG(fmt, ...)	\
+	do { \
+			DRM_DEV_DEBUG(NULL, "[msm-dsi-debug]: " fmt, ##__VA_ARGS__); \
+		} while(0)
+#endif /* OPLUS_TRACKPOINT_REPORT */
+#endif /* OPLUS_FEATURE_DISPLAY */
+
+
 /**
  * enum dsi_pixel_format - DSI pixel formats
  * @DSI_PIXEL_FORMAT_RGB565:
@@ -238,6 +282,7 @@ enum dsi_dfps_type {
 	DSI_DFPS_IMMEDIATE_CLK,
 	DSI_DFPS_IMMEDIATE_HFP,
 	DSI_DFPS_IMMEDIATE_VFP,
+	DSI_DFPS_IMMEDIATE_HV_P,
 	DSI_DFPS_MAX
 };
 
@@ -356,6 +401,11 @@ enum dsi_cmd_set_type {
 	DSI_CMD_SET_LP1,
 	DSI_CMD_SET_LP2,
 	DSI_CMD_SET_NOLP,
+	DSI_CMD_SET_NOLP_60HZ,
+	DSI_CMD_SET_NOLP_90HZ,
+	DSI_CMD_SET_NOLP_120HZ,
+	DSI_CMD_SET_NOLP_144HZ,
+	DSI_CMD_SET_NOLP_ONEPULSE,
 	DSI_CMD_SET_PPS,
 	DSI_CMD_SET_ROI,
 	DSI_CMD_SET_TIMING_SWITCH,
@@ -537,6 +587,9 @@ struct dsi_panel_cmd_set {
 	u32 count;
 	u32 ctrl_idx;
 	struct dsi_cmd_desc *cmds;
+#ifdef OPLUS_FEATURE_DISPLAY
+	bool pack;
+#endif /* OPLUS_FEATURE_DISPLAY */
 };
 
 /**
@@ -738,6 +791,7 @@ struct dsi_host_common_cfg {
 	enum dsi_te_mode te_mode;
 	enum dsi_trigger_type mdp_cmd_trigger;
 	enum dsi_trigger_type dma_cmd_trigger;
+	enum dsi_trigger_type force_dma_cmd_trigger;
 	u32 cmd_trigger_stream;
 	enum dsi_color_swap_mode swap_mode;
 	bool bit_swap_red;
@@ -933,6 +987,9 @@ struct dsi_display_mode {
 	bool is_preferred;
 	u32 mode_idx;
 	struct dsi_display_mode_priv_info *priv_info;
+#ifdef OPLUS_FEATURE_DISPLAY_ADFR
+	u32 vsync_source;
+#endif /* OPLUS_FEATURE_DISPLAY_ADFR */
 };
 
 /**
