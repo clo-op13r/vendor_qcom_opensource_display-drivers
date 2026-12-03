@@ -26,12 +26,66 @@
 #include "dsi_panel_i2c.h"
 #include "dsi_parser.h"
 #include "msm_drv.h"
+#ifdef OPLUS_FEATURE_DISPLAY
+struct oplus_brightness_alpha {
+	u32 brightness;
+	u32 alpha;
+};
+
+struct oplus_clk_osc {
+	u32 clk_rate;
+	u32 osc_rate;
+};
+
+enum oplus_pwm_pulse {
+	THREE_EIGHTEEN_PULSE = 0,
+	ONE_EIGHTEEN_PULSE,
+	ONE_ONE_PULSE,
+};
+
+enum PWM_STATE {
+	PWM_STATE_L1 = 0,
+	PWM_STATE_L2,
+	PWM_STATE_L3,
+	PWM_STATE_MAXNUM,
+};
+
+struct oplus_pwm_turbo_params {
+	unsigned int   config;
+	unsigned int   hpwm_mode;
+	unsigned int   hpwm_bl;
+	bool pwm_turbo_support;
+	bool pwm_turbo_enabled;
+	bool pwm_switch_support;
+	bool pwm_power_on;
+	bool pwm_hbm_state;
+	bool oplus_pwm_switch_state;
+	bool oplus_pwm_switch_state_changed;
+	u32 pwm_bl_threshold;
+	bool pwm_onepulse_support;
+	u32 pwm_onepulse_enabled;
+	bool pwm_switch_restore_support;
+	bool pwm_wait_te_tx;
+	bool directional_onepulse_switch;
+	bool pack_backlight;
+	bool pwm_switch_support_dc;
+	u32 oplus_dynamic_pulse;
+	u32 oplus_last_dynamic_pulse;
+	int oplus_pulse_mutual_fps_flag;
+	bool oplus_aod_mutual_fps_flag;
+	bool pwm_switch_support_extend_mode;
+	ktime_t aod_off_timestamp;
+	ktime_t into_aod_timestamp;
+};
+#include "oplus_display_high_frequency_pwm.h"
+#endif
 
 #define MAX_BL_LEVEL 4096
 #define MAX_BL_SCALE_LEVEL 1024
 #define MAX_SV_BL_SCALE_LEVEL 65535
 #define SV_BL_SCALE_CAP (MAX_SV_BL_SCALE_LEVEL * 4)
 #define DSI_CMD_PPS_SIZE 135
+#define PANEL_REGS_CHECK_NUM_MAX 64
 
 #define DSI_CMD_PPS_HDR_SIZE 7
 #ifdef OPLUS_FEATURE_DISPLAY
@@ -332,6 +386,11 @@ struct dsi_panel_reset_config {
 	int lcd_mode_sel_gpio;
 	u32 mode_sel_state;
 	u32 gpio_release_delay_ms;
+#ifdef OPLUS_FEATURE_DISPLAY
+	int panel_vout_gpio;
+	int panel_vddr_aod_en_gpio;
+	int panel_vddr_vout_gpio2;
+#endif
 };
 
 enum esd_check_status_mode {

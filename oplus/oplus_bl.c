@@ -324,7 +324,7 @@ void oplus_panel_directional_onepulse_lhbm_off_handle(
 			/* pwm switch cmd shound not send in the frame next to lhbm off */
 			delay = us_per_frame * 2 - interval;
 			if (delay > 0) {
-				LCD_INFO("need to delay, for the interval between the te of lhbm off and cur time was %d\n", delay);
+				LCD_INFO("need to delay, for the interval between the te of lhbm off and cur time was %lld\n", delay);
 				usleep_range(delay, delay + 200);
 			}
 		}

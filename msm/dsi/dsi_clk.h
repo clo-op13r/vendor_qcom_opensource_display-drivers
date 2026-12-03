@@ -49,6 +49,7 @@ enum dsi_clk_type {
 	DSI_OSC_CLK = BIT(3),
 	DSI_CLKS_MAX = BIT(4),
 };
+#define DSI_ALL_CLKS (DSI_CORE_CLK | DSI_LINK_CLK | DSI_ESYNC_CLK | DSI_OSC_CLK)
 
 enum dsi_lclk_type {
 	DSI_LINK_NONE = 0,

@@ -354,7 +354,7 @@ static bool sde_connector_is_cont_bl_updates(struct sde_connector *c_conn)
 	return rc;
 }
 
-static int sde_connector_begin_incremental_bl(struct sde_connector *c_conn, int brightness,
+static int __maybe_unused sde_connector_begin_incremental_bl(struct sde_connector *c_conn, int brightness,
 		u32 bl_lvl)
 {
 	int rc = 0;
@@ -520,6 +520,7 @@ static int sde_backlight_device_update_status(struct backlight_device *bd)
 #else /* OPLUS_FEATURE_DISPLAY */
 	// Add for apollo to cache brightness
 	if (c_conn->ops.set_backlight) {
+		struct drm_event event;
 		/* skip notifying user space if bl is 0 */
 		if (brightness != 0) {
 			event.type = DRM_EVENT_SYS_BACKLIGHT;
@@ -1576,7 +1577,7 @@ static int _sde_connector_update_dirty_properties(
 	struct sde_connector_state *c_state;
 	enum msm_disp_op disp_op;
 	int idx;
-	u32 b_lvl;
+	u32 __maybe_unused b_lvl;
 	bool is_roi_dirty = false;
 	bool is_lp_dirty = false;
 	bool is_qsync_dirty = false;
@@ -5844,11 +5845,6 @@ int sde_connector_register_custom_event(struct sde_kms *kms,
 	case DRM_EVENT_LSR_SSR:
 		ret = 0;
 		break;
-#ifdef OPLUS_FEATURE_DISPLAY
-	case DRM_EVENT_TP_TOUCHDOWN:
-		ret = 0;
-		break;
-#endif
 	default:
 		break;
 	}

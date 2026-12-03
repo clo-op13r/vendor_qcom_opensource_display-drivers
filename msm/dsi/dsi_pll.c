@@ -276,7 +276,7 @@ int dsi_pll_init(struct platform_device *pdev, struct dsi_pll_resource **pll)
 	const char *label;
 	struct dsi_pll_resource *pll_res = NULL;
 #ifdef OPLUS_FEATURE_DISPLAY
-	bool ssc_disable = false;
+	bool __maybe_unused ssc_disable = false;
 #endif
 
 	if (!pdev->dev.of_node) {

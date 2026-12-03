@@ -197,7 +197,7 @@ struct kms_hfi_cb {
  */
 int hfi_kms_reg_client(struct drm_device *dev);
 #else
-int hfi_kms_reg_client(struct drm_device *dev);
+static inline int hfi_kms_reg_client(struct drm_device *dev) { return 0; }
 #endif // IS_ENABLED(CONFIG_MDSS_HFI)
 
 #if IS_ENABLED(CONFIG_QTI_HFI_CORE) && IS_ENABLED(CONFIG_QTI_HW_FENCE)
@@ -240,6 +240,7 @@ static inline int hfi_kms_destroy(struct sde_kms *sde_kms)
 }
 #endif // IS_ENABLED(CONFIG_MDSS_HFI)
 
+#if IS_ENABLED(CONFIG_MDSS_HFI)
 /**
  * hfi_kms_resource_vote_hfi_prop_handler - listener function for resource voting
  * @packet_info: Pointer to the hfi packet info for the response
@@ -386,4 +387,29 @@ int hfi_kms_send_hfi_subsystem_config(struct hfi_kms *hfi_kms,
 		struct drm_crtc *crtc, u32 disp_id,
 		enum hfi_subsystem_type subsystem_type, u32 iova, u32 size);
 
+#else
+#define to_hfi_kms(x) ((x)->hfi_kms)
+static inline void hfi_kms_resource_vote_hfi_prop_handler(struct hfi_packet_info *packet_info,
+		struct hfi_prop_listener *resource_vote_listener) {}
+static inline struct hfi_cmdbuf_t *hfi_kms_get_cmd_buf(struct hfi_kms *hfi_kms,
+		u16 display_id, u32 cmd_type) { return NULL; }
+static inline int hfi_kms_get_catalog_data(struct hfi_kms *hfi_kms) { return 0; }
+static inline int hfi_kms_send_generic_device_caps(struct hfi_kms *hfi_kms) { return 0; }
+static inline int hfi_kms_set_vm_state(struct drm_crtc *crtc, struct drm_crtc_state *crtc_state,
+		enum hfi_device_res_state vm_state) { return 0; }
+static inline int hfi_kms_send_trace_cfg(struct hfi_kms *hfi_kms, u32 enable) { return 0; }
+static inline int hfi_kms_get_plane_indices(struct hfi_kms *hfi_kms, bool vig_pipe, uint32_t pipe_idx,
+		bool rect1, uint32_t *hfi_pipe_id, bool csc_pipe, bool repro_pipe) { return 0; }
+static inline int hfi_kms_set_reg_dma_buffer(struct hfi_kms *hfi_kms, struct sde_reg_dma_buffer *buffer) { return 0; }
+static inline int hfi_kms_get_uidle_status(struct hfi_kms *hfi_kms, bool *uidle_enabled, u32 *uidle_state) { return 0; }
+static inline void hfi_kms_recover_hwfence(struct hfi_kms *hfi_kms) {}
+static inline int hfi_kms_set_uidle_disable(struct hfi_kms *hfi_kms, bool disable) { return 0; }
+static inline int hfi_kms_set_uidle_perf_cnt(struct hfi_kms *hfi_kms, u32 val) { return 0; }
+static inline void hfi_kms_get_batch_info(struct hfi_kms *hfi_kms, struct drm_crtc_state *crtc_state,
+		struct hfi_kms_batch_info *info) {}
+static inline bool hfi_kms_is_gmu_lsr_batch(const struct hfi_kms_batch_info *batch) { return false; }
+static inline int hfi_kms_send_hfi_subsystem_config(struct hfi_kms *hfi_kms,
+		struct drm_crtc *crtc, u32 disp_id,
+		enum hfi_subsystem_type subsystem_type, u32 iova, u32 size) { return 0; }
+#endif
 #endif // _HFI_KMS_H_

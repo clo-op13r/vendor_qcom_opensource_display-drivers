@@ -193,7 +193,7 @@ static int panel_dmabuf_mmap(struct dma_buf *dma_buf, struct vm_area_struct *vma
 
 	ret = remap_pfn_range(vma, vma->vm_start, virt_to_pfn(vaddr),
 		vma->vm_end - vma->vm_start, vma->vm_page_prot);
-	LCD_ERR("mmap ret = %d, size = %d\n", ret, vma->vm_end - vma->vm_start);
+	LCD_ERR("mmap ret = %d, size = %lu\n", ret, vma->vm_end - vma->vm_start);
 
 	return ret;
 }
@@ -442,7 +442,7 @@ int oplus_display_panel_init(void)
 		return rc;
 	}
 
-	panel_class = class_create(THIS_MODULE, OPLUS_PANEL_CLASS_NAME);
+	panel_class = class_create(OPLUS_PANEL_CLASS_NAME);
 
 	if (IS_ERR(panel_class)) {
 		LCD_ERR("class create error\n");

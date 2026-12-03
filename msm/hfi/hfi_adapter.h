@@ -171,12 +171,14 @@ enum hfi_payload_type {
  * @HFI_HOST_FLAGS_RESPONSE_REQUIRED: enum indicating to send the command buffer & receive response
  * @HFI_HOST_FLAGS_NON_DISCARDABLE: yet to define usage by HFI Core?
  */
+#if IS_ENABLED(CONFIG_MDSS_HFI_ADAPTER)
 enum hfi_host_flags {
 	HFI_HOST_FLAGS_NONE = HFI_TX_FLAGS_NONE,
 	HFI_HOST_FLAGS_INTR_REQUIRED = HFI_TX_FLAGS_INTR_REQUIRED,
 	HFI_HOST_FLAGS_RESPONSE_REQUIRED = HFI_TX_FLAGS_RESPONSE_REQUIRED,
 	HFI_HOST_FLAGS_NON_DISCARDABLE = HFI_TX_FLAGS_NON_DISCARDABLE,
 };
+#endif
 
 /**
  * struct hfi_kv_pairs - structure definition of a kv pair
@@ -243,6 +245,7 @@ struct hfi_buffer_pool {
  * and supposed to  provide listener while adding a Get_Property. HFI Adapter invokes respective
  * listener of each packet while unpacking HFI command buffer.
  */
+struct hfi_packet_info;
 struct hfi_prop_listener {
 	void (*hfi_prop_handler)(struct hfi_packet_info *packet_info,
 			struct hfi_prop_listener *listener);

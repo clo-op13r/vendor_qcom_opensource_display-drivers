@@ -11,6 +11,7 @@
 #include <drm/drm_connector.h>
 #include <linux/msm_drm_notify.h>
 #include <linux/module.h>
+#include <linux/pinctrl/consumer.h>
 #include "oplus_bl.h"
 #include "oplus_display_interface.h"
 #include "oplus_display_panel_common.h"
@@ -209,7 +210,7 @@ int oplus_panel_cmd_switch(struct dsi_panel *panel, enum dsi_cmd_set_type *type)
 			case DSI_CMD_SET_NOLP:
 				panel->pwm_params.oplus_aod_mutual_fps_flag = true;
 				panel->pwm_params.aod_off_timestamp = ktime_get();
-				LCD_DEBUG("aod_off_timestamp:%lu\n", ktime_to_ms(panel->pwm_params.aod_off_timestamp));
+				LCD_DEBUG("aod_off_timestamp:%lld\n", ktime_to_ms(panel->pwm_params.aod_off_timestamp));
 				*type = DSI_CMD_SET_NOLP_ONEPULSE;
 				break;
 			case DSI_CMD_SET_OFF:
@@ -374,7 +375,7 @@ void oplus_ctrl_print_cmd_desc(struct dsi_ctrl *dsi_ctrl, struct dsi_cmd_desc *c
 	len += snprintf(buf + len, sizeof(buf) - len, "%02X ", msg->channel);
 	len += snprintf(buf + len, sizeof(buf) - len, "%02X ", (unsigned int)msg->flags);
 	len += snprintf(buf + len, sizeof(buf) - len, "%02X ", cmd->post_wait_ms);
-	len += snprintf(buf + len, sizeof(buf) - len, "%02X %02X ", msg->tx_len >> 8, msg->tx_len & 0x00FF);
+	len += snprintf(buf + len, sizeof(buf) - len, "%02zX %02zX ", msg->tx_len >> 8, msg->tx_len & 0x00FF);
 
 	/* Packet Payload */
 	for (i = 0 ; i < msg->tx_len ; i++) {

@@ -8,6 +8,9 @@
 
 #include "sde_connector.h"
 #include "hfi_adapter.h"
+#ifndef HFI_ERROR
+#define HFI_ERROR EINVAL
+#endif
 #include "hfi_utils.h"
 #include "hfi_props.h"
 #include "sde_wb_lsr.h"

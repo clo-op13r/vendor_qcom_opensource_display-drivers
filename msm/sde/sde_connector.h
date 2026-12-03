@@ -1950,4 +1950,7 @@ sde_connector_state_get_sub_mode(struct drm_connector_state *conn_state,
 void sde_connector_update_custom_wd_te(struct sde_connector *sde_conn,
 	u32 frame_rate, u32 enable_wd_te);
 
+#ifdef OPLUS_FEATURE_DISPLAY
+int _sde_connector_update_bl_scale_(struct sde_connector *c_conn);
+#endif
 #endif /* _SDE_CONNECTOR_H_ */

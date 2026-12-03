@@ -25,6 +25,9 @@
 #endif
 
 #include "dsi_panel.h"
+#if IS_ENABLED(CONFIG_OPLUS_POWER_NOTIFIER)
+static int oplus_power_notifier_callback(struct notifier_block *self, unsigned long event, void *data);
+#endif
 #include "dsi_ctrl_hw.h"
 #include "dsi_parser.h"
 #include "sde_dbg.h"
@@ -435,8 +438,6 @@ static int dsi_panel_reset(struct dsi_panel *panel)
 		OPLUS_PANEL_EVENT_NOTIFY(0, DRM_PANEL_EVENT_FOR_TOUCH, 0x19); //LCD_CTL_CS_ON
 	}
 /*#endif OPLUS_FEATURE_TP_BASIC*/
-#else
-#endif /* OPLUS_FEATURE_DISPLAY */
 /*#ifdef OPLUS_FEATURE_TP_BASIC*/
 	if (!strcmp(panel->name, "Dual dsi csot nt36532 video mode panel with DSC") \
 		|| !strcmp(panel->name, "Dual dsi nt36523w video mode panel with DSC")) {
@@ -445,7 +446,6 @@ static int dsi_panel_reset(struct dsi_panel *panel)
 	}
 /*#endif OPLUS_FEATURE_TP_BASIC*/
 
-error_disable_pinctrl:
 /*#ifdef OPLUS_FEATURE_TP_BASIC*/
 	if (!strcmp(panel->name, "Dual dsi csot nt36532 video mode panel with DSC") \
 		|| !strcmp(panel->name, "Dual dsi nt36523w video mode panel with DSC")) {
@@ -908,7 +908,7 @@ int dsi_panel_power_off(struct dsi_panel *panel)
 #endif /* OPLUS_FEATURE_DISPLAY */
 
 #ifdef OPLUS_FEATURE_DISPLAY
-	rc |= oplus_panel_set_pinctrl_state(panel, enable);
+	rc |= oplus_panel_set_pinctrl_state(panel, false);
 #endif /* OPLUS_FEATURE_DISPLAY */
 
 	return rc;
@@ -1124,7 +1124,7 @@ static int dsi_panel_wled_register(struct dsi_panel *panel,
 	return 0;
 }
 
-static int mipi_dsi_dcs_subtype_set_display_brightness(struct mipi_dsi_device *dsi,
+static int __maybe_unused mipi_dsi_dcs_subtype_set_display_brightness(struct mipi_dsi_device *dsi,
 	u32 bl_lvl, u32 bl_dcs_subtype)
 {
 	u16 brightness = (u16)bl_lvl;
@@ -6120,7 +6120,7 @@ static int oplus_power_notifier_callback(struct notifier_block *self, unsigned l
 		return 0;
 	}
 
-	DSI_ERR("notifier event:%d, pon_status:%d bl_lvl_backup:%d\n", event, evdata->pon_status, bl_lvl_backup);
+	DSI_ERR("notifier event:%lu, pon_status:%d bl_lvl_backup:%d\n", event, evdata->pon_status, bl_lvl_backup);
 
 	if (event == OPLUS_POWER_EVENT_PON) {
 		if (evdata->pon_status == OPLUS_PON_KPDPWR_RESIN_BARK) {
@@ -7313,8 +7313,8 @@ exit:
 int dsi_panel_set_nolp(struct dsi_panel *panel)
 {
 	int rc = 0;
-	unsigned int time_interval = 0;
-	unsigned int aod_sleep_time = 0;
+	unsigned int __maybe_unused time_interval = 0;
+	unsigned int __maybe_unused aod_sleep_time = 0;
 	if (!panel) {
 		DSI_ERR("invalid params\n");
 		return -EINVAL;

@@ -13,6 +13,7 @@
 #include "dsi_display.h"
 #include "sde_trace.h"
 #include "sde_encoder_phys.h"
+#include <linux/pinctrl/consumer.h>
 
 #ifdef OPLUS_FEATURE_DISPLAY_ONSCREENFINGERPRINT
 #include "oplus_onscreenfingerprint.h"
@@ -1047,7 +1048,7 @@ int oplus_adfr_property_update(void *sde_connector, void *sde_connector_state, i
 	switch (prop_id) {
 	case CONNECTOR_PROP_ADFR_MIN_FPS:
 		/* minfps maybe disappear after state change, so handle it early */
-		ADFR_DEBUG("CONNECTOR_PROP_ADFR_MIN_FPS:0x%08x\n", prop_val);
+		ADFR_DEBUG("CONNECTOR_PROP_ADFR_MIN_FPS:0x%08llx\n", prop_val);
 
 		if (prop_val & OPLUS_ADFR_SA_MAGIC) {
 			handled = BIT(0);
@@ -1069,7 +1070,7 @@ int oplus_adfr_property_update(void *sde_connector, void *sde_connector_state, i
 						/* fakeframe need to be updated */
 						p_oplus_adfr_params->fakeframe_updated = true;
 					} else {
-						ADFR_ERR("failed to update sw fps because of the sa min fps magic error,prop_val=0x%08x\n", prop_val);
+						ADFR_ERR("failed to update sw fps because of the sa min fps magic error,prop_val=0x%08llx\n", prop_val);
 					}
 					handled |= BIT(2);
 					goto end;
@@ -1204,7 +1205,7 @@ int oplus_adfr_irq_handler(void *sde_encoder_phys, unsigned int irq_type)
 		ADFR_DEBUG("rd_ptr_irq interval:%lu\n", ((unsigned long)ktime_to_us(ktime_get()) - rd_ptr_timestamp_us));
 		last_rd_ptr_timestamp_us = rd_ptr_timestamp_us;
 		rd_ptr_timestamp_us = (unsigned long)ktime_to_us(ktime_get());
-		ADFR_DEBUG("rd_ptr_timestamp_us:%u, last_rd_ptr_timestamp_us:%u\n", rd_ptr_timestamp_us, last_rd_ptr_timestamp_us);
+		ADFR_DEBUG("rd_ptr_timestamp_us:%lu, last_rd_ptr_timestamp_us:%lu\n", rd_ptr_timestamp_us, last_rd_ptr_timestamp_us);
 		OPLUS_ADFR_TRACE_INT("rd_ptr_timestamp_us", rd_ptr_timestamp_us);
 		OPLUS_ADFR_TRACE_INT("last_rd_ptr_timestamp_us", last_rd_ptr_timestamp_us);
 
@@ -1245,7 +1246,7 @@ int oplus_adfr_irq_handler(void *sde_encoder_phys, unsigned int irq_type)
 		p_oplus_adfr_params->osync_frame_status = OPLUS_ADFR_WD_PTR;
 		ADFR_DEBUG("oplus_adfr_osync_frame_status:%u\n", p_oplus_adfr_params->osync_frame_status);
 		OPLUS_ADFR_TRACE_INT("oplus_adfr_osync_frame_status", p_oplus_adfr_params->osync_frame_status);
-		ADFR_DEBUG("wr_ptr_timestamp_us:%u, last_wr_ptr_timestamp_us:%u\n", wr_ptr_timestamp_us, last_wr_ptr_timestamp_us);
+		ADFR_DEBUG("wr_ptr_timestamp_us:%lu, last_wr_ptr_timestamp_us:%lu\n", wr_ptr_timestamp_us, last_wr_ptr_timestamp_us);
 		OPLUS_ADFR_TRACE_INT("current_wr_ptr_timestamp_us", wr_ptr_timestamp_us);
 		OPLUS_ADFR_TRACE_INT("last_wr_ptr_timestamp_us", last_wr_ptr_timestamp_us);
 	} else if (irq_type == OPLUS_ADFR_PP_DONE) {
@@ -3254,13 +3255,13 @@ static int oplus_adfr_idle_mode_min_fps_delay(void *sde_encoder_phys_cmd)
 	last_te_timestamp = te_timestamp->timestamp;
 
 	delay = (us_per_frame >> 1) - (ktime_to_us(ktime_sub(ktime_get(), last_te_timestamp)) % us_per_frame);
-	ADFR_DEBUG("time interval since the last rd_ptr is %lu\n", ktime_to_us(ktime_sub(ktime_get(), last_te_timestamp)));
+	ADFR_DEBUG("time interval since the last rd_ptr is %lld\n", ktime_to_us(ktime_sub(ktime_get(), last_te_timestamp)));
 
 	if (delay > 0) {
 		/* make sure to send min fps in the next 8.3ms period */
 		delay = delay + 1000;
 		usleep_range(delay, delay + 100);
-		ADFR_DEBUG("delay %lu us for idle min fps setting\n", delay);
+		ADFR_DEBUG("delay %lld us for idle min fps setting\n", delay);
 	}
 
 	OPLUS_ADFR_TRACE_END("oplus_adfr_idle_mode_min_fps_delay");
@@ -3905,7 +3906,7 @@ static irqreturn_t oplus_adfr_test_te_irq_handler(int irq, void *data)
 
 		if (p_oplus_adfr_params->test_te.config == OPLUS_ADFR_TEST_TE_ENABLE_WITCH_LOG) {
 			/* print key information on every test te irq handler */
-			ADFR_INFO("last_timestamp:%lu,current_timestamp:%lu,temp_refresh_rate:%u,refresh_rate:%u\n",
+			ADFR_INFO("last_timestamp:%llu,current_timestamp:%llu,temp_refresh_rate:%u,refresh_rate:%u\n",
 						p_oplus_adfr_params->test_te.last_timestamp, current_timestamp,
 						temp_refresh_rate, p_oplus_adfr_params->test_te.refresh_rate);
 
@@ -4110,7 +4111,7 @@ int oplus_adfr_set_osync_params(void *sde_connector, unsigned int oplus_adfr_osy
 			prop_val = sde_connector_get_property(c_conn->base.state, CONNECTOR_PROP_ADFR_MIN_FPS);
 			if (!(prop_val & OPLUS_ADFR_SA_MAGIC)) {
 				if (prop_val != p_oplus_adfr_params->osync_min_fps) {
-					ADFR_INFO("updated osync min fps %u -> %u\n",
+					ADFR_INFO("updated osync min fps %u -> %llu\n",
 							p_oplus_adfr_params->osync_min_fps, prop_val);
 					c_conn->qsync_updated = true;
 					p_oplus_adfr_params->osync_min_fps = prop_val;
@@ -4447,12 +4448,13 @@ int oplus_adfr_osync_tearcheck_update(void *sde_encoder_phys)
 		tc_cfg.sync_threshold_start = threshold;
 		tc_cfg.start_pos = start_pos;
 		cmd_enc->qsync_threshold_lines = tc_cfg.sync_threshold_start;
+		enum msm_disp_op disp_op = sde_encoder_get_disp_op(phys_enc->parent);
 		if (phys_enc->has_intf_te &&
-				phys_enc->hw_intf->ops.update_tearcheck)
-			phys_enc->hw_intf->ops.update_tearcheck(
+				phys_enc->hw_intf->ops.update_tearcheck[disp_op])
+			phys_enc->hw_intf->ops.update_tearcheck[disp_op](
 					phys_enc->hw_intf, &tc_cfg);
-		else if (phys_enc->hw_pp->ops.update_tearcheck)
-			phys_enc->hw_pp->ops.update_tearcheck(
+		else if (phys_enc->hw_pp->ops.update_tearcheck[disp_op])
+			phys_enc->hw_pp->ops.update_tearcheck[disp_op](
 					phys_enc->hw_pp, &tc_cfg);
 
 		qsync_mode = sde_connector_get_qsync_mode(phys_enc->connector);
@@ -4588,10 +4590,11 @@ int oplus_adfr_adjust_osync_tearcheck(void *sde_encoder_phys)
 		OPLUS_ADFR_TRACE_BEGIN("update_tearcheck");
 
 		cmd_enc->qsync_threshold_lines = tc_cfg.sync_threshold_start;
-		if (phys_enc->has_intf_te && phys_enc->hw_intf->ops.update_tearcheck) {
-			phys_enc->hw_intf->ops.update_tearcheck(phys_enc->hw_intf, &tc_cfg);
-		} else if (phys_enc->hw_pp->ops.update_tearcheck) {
-			phys_enc->hw_pp->ops.update_tearcheck(phys_enc->hw_pp, &tc_cfg);
+		enum msm_disp_op disp_op = sde_encoder_get_disp_op(phys_enc->parent);
+		if (phys_enc->has_intf_te && phys_enc->hw_intf->ops.update_tearcheck[disp_op]) {
+			phys_enc->hw_intf->ops.update_tearcheck[disp_op](phys_enc->hw_intf, &tc_cfg);
+		} else if (phys_enc->hw_pp->ops.update_tearcheck[disp_op]) {
+			phys_enc->hw_pp->ops.update_tearcheck[disp_op](phys_enc->hw_pp, &tc_cfg);
 		}
 		SDE_EVT32(DRMID(phys_enc->parent), tc_cfg.sync_threshold_start);
 

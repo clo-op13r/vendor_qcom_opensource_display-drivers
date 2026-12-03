@@ -16,6 +16,8 @@ def define_pineapple():
                     "CONFIG_DRM_MSM_SDE",
                     "CONFIG_SYNC_FILE",
                     "CONFIG_DRM_MSM_DSI",
+                    "CONFIG_MDSS_HFI_ADAPTER",
+                    "CONFIG_MDSS_HFI",
                     "CONFIG_DRM_MSM_DP",
                     #"CONFIG_DRM_MSM_DP_MST",
                     "CONFIG_DSI_PARSER",
@@ -30,6 +32,12 @@ def define_pineapple():
                     "CONFIG_MSM_MMRM",
                     "CONFIG_QTI_HW_FENCE",
                     "CONFIG_QCOM_SPEC_SYNC",
-                    "CONFIG_MSM_EXT_DISPLAY"
+                    "CONFIG_MSM_EXT_DISPLAY",
+                    "CONFIG_QCOM_PANEL_EVENT_NOTIFIER",
+                    "OPLUS_FEATURE_DISPLAY",
+                    "OPLUS_FEATURE_DISPLAY_ADFR",
+                    "OPLUS_FEATURE_DISPLAY_HIGH_PRECISION",
+                    "OPLUS_FEATURE_DISPLAY_TEMP_COMPENSATION",
+                    "OPLUS_FEATURE_DISPLAY_ONSCREENFINGERPRINT",
                 ],
             )

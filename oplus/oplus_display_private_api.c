@@ -227,7 +227,7 @@ int dsi_panel_read_panel_reg(struct dsi_display_ctrl *ctrl,
 		goto error;
 	}
 
-	rc = dsi_ctrl_cmd_transfer(ctrl->ctrl, &cmdsreq);
+	rc = dsi_ctrl_cmd_transfer(ctrl->ctrl, &cmdsreq, false);
 	if (rc < 0) {
 		LCD_ERR("rx cmd transfer failed, rc=%d\n", rc);
 	}
@@ -277,7 +277,7 @@ int dsi_panel_read_panel_reg_unlock(struct dsi_display_ctrl *ctrl,
 		goto error;
 	}
 
-	rc = dsi_ctrl_cmd_transfer(ctrl->ctrl, &cmdsreq);
+	rc = dsi_ctrl_cmd_transfer(ctrl->ctrl, &cmdsreq, false);
 
 	if (rc < 0) {
 		pr_err("%s, dsi_display_read_panel_reg rx cmd transfer failed rc=%d\n",
@@ -1306,7 +1306,7 @@ static void oplus_display_print_cmd_desc(const struct dsi_panel_cmd_set *cmd_set
 		memset(buf, 0, sizeof(buf));
 
 		if (msg.tx_len >= (PANEL_TX_MAX_BUF / 2)) {
-			LCD_ERR("%s Skip current cmds[%d], invalid msg.tx_len=%d\n",
+			LCD_ERR("%s Skip current cmds[%d], invalid msg.tx_len=%zu\n",
 					DISPLAY_TOOL_CMD_KEYWORD, i, msg.tx_len);
 			break;
 		}
@@ -1317,7 +1317,7 @@ static void oplus_display_print_cmd_desc(const struct dsi_panel_cmd_set *cmd_set
 		len += snprintf(buf + len, sizeof(buf) - len, "%02X ", msg.channel);
 		len += snprintf(buf + len, sizeof(buf) - len, "%02X ", msg.flags);
 		len += snprintf(buf + len, sizeof(buf) - len, "%02X ", cmds->post_wait_ms);
-		len += snprintf(buf + len, sizeof(buf) - len, "%02X %02X",
+		len += snprintf(buf + len, sizeof(buf) - len, "%02zX %02zX",
 				msg.tx_len >> 8, msg.tx_len & 0xFF);
 
 		/* Packet Payload */
@@ -1497,7 +1497,7 @@ static ssize_t oplus_display_set_dsi_command(struct kobject *obj,
 		display = get_sec_display();
 
 	if (strlen(buf) >= SZ_512) {
-		LCD_ERR("input buffer size[%d] is out of range[%d]\n",
+		LCD_ERR("input buffer size[%zu] is out of range[%d]\n",
 				strlen(buf), SZ_512);
 		return -ENOMEM;
 	}
@@ -2574,7 +2574,7 @@ static ssize_t oplus_display_set_panel_pwr(struct kobject *obj,
 	sscanf(buf, "%d %d", &panel_vol_id, &panel_vol_value);
 	panel_vol_id = panel_vol_id & 0x0F;
 
-	LCD_INFO("buf = [%s], id = %d value = %d, count = %d\n",
+	LCD_INFO("buf = [%s], id = %d value = %d, count = %zu\n",
 			buf, panel_vol_id, panel_vol_value, count);
 
 	if (panel_vol_id < 0 || panel_vol_id >= PANEL_VOLTAGE_ID_MAX) {
@@ -2643,7 +2643,7 @@ static ssize_t oplus_display_set_dsi_log_switch(struct kobject *obj,
 		struct kobj_attribute *attr, const char *buf, size_t count)
 {
 	sscanf(buf, "%x", &oplus_dsi_log_type);
-	LCD_INFO("buf = [%s], oplus_dsi_log_type = 0x%x , count = %d\n",
+	LCD_INFO("buf = [%s], oplus_dsi_log_type = 0x%x , count = %zu\n",
 			buf, oplus_dsi_log_type, count);
 
 	return count;
@@ -2675,7 +2675,7 @@ static ssize_t oplus_display_set_trace_enable_attr(struct kobject *obj,
 	}
 
 	sscanf(buf, "%x", &oplus_display_trace_enable);
-	LCD_INFO("buf = [%s], oplus_display_trace_enable = 0x%X , count = %d\n",
+	LCD_INFO("buf = [%s], oplus_display_trace_enable = 0x%X , count = %zu\n",
 			buf, oplus_display_trace_enable, count);
 
 	return count;

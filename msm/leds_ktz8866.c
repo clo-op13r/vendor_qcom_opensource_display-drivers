@@ -302,7 +302,7 @@ int bl_ic_ktz8866_hw_en(bool enable)
 	return 0;
 }
 
-static int ktz8866_i2c_master_probe(struct i2c_client *client, const struct i2c_device_id *id)
+static int ktz8866_i2c_master_probe(struct i2c_client *client)
 {
 	if(!i2c_check_functionality(client->adapter, I2C_FUNC_I2C)) {
 		dev_warn(&client->dev, "[LCD]xx adapter does not support I2C\n");
@@ -348,7 +348,7 @@ static void ktz8866_i2c_master_remove(struct i2c_client *client)
 	pr_err("[LCD]%s: dev_name:%s unregister\n", __func__, dev_name(&client->dev));
 }
 
-static int ktz8866_i2c_salve_probe(struct i2c_client *client, const struct i2c_device_id *id)
+static int ktz8866_i2c_salve_probe(struct i2c_client *client)
 {
 	if(!i2c_check_functionality(client->adapter, I2C_FUNC_I2C)) {
 		dev_warn(&client->dev, "[LCD]xx adapter does not support I2C\n");

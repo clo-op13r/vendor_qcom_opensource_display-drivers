@@ -78,39 +78,10 @@ struct hfi_hw_fence {
 	u32 h_synx;
 };
 
-/**
- * hfi_crtc_set_pending_enc_mask - helper to set/reset the enc mask for caching
- * @sde_crtc: Pointer to sde crtc struct
- * @enc_mask: input encoder mask to cache
- */
-void hfi_crtc_set_pending_enc_mask(struct sde_crtc *sde_crtc, u32 enc_mask);
-
-/**
- * hfi_crtc_mark_hw_events_pending_from_user_events - derive HFI event re-sync
- * state from user_event_list after SSR.
- * @sde_crtc: Pointer to sde crtc struct
- *
- * Return: number of mapped events marked pending.
- */
-int hfi_crtc_mark_hw_events_pending_from_user_events(struct sde_crtc *sde_crtc);
-
-/**
- * hfi_crtc_try_resync_hw_events - retry re-sync of HW events pending after SSR
- * @sde_crtc: Pointer to sde crtc struct
- *
- * Return: number of events re-synced or negative error code.
- */
-int hfi_crtc_try_resync_hw_events(struct sde_crtc *sde_crtc);
-
-/**
- * hfi_crtc_has_pending_hw_events - check if any HFI hw event is pending re-sync
- * @sde_crtc: Pointer to sde crtc struct
- *
- * Return: true if at least one event is pending, false otherwise.
- */
-bool hfi_crtc_has_pending_hw_events(struct sde_crtc *sde_crtc);
-
 #if IS_ENABLED(CONFIG_MDSS_HFI)
+int hfi_crtc_mark_hw_events_pending_from_user_events(struct sde_crtc *sde_crtc);
+int hfi_crtc_try_resync_hw_events(struct sde_crtc *sde_crtc);
+bool hfi_crtc_has_pending_hw_events(struct sde_crtc *sde_crtc);
 /**
  * hfi_crtc_set_pending_enc_mask - helper to set/reset the enc mask for caching
  * @sde_crtc: Pointer to sde crtc struct
@@ -170,6 +141,9 @@ int hfi_crtc_set_input_wait_hw_fence(struct sde_crtc *crtc, u32 synx_handle, u32
 int hfi_set_hw_fence_prop(struct sde_fence_context *ctx, enum hfi_fence_type hfi_fence_type,
 		struct hfi_util_u32_prop_helper *prop_collector, u32 disp_id, u32 hfi_prop_id);
 #else
+#ifndef HFI_ERROR
+#define HFI_ERROR EINVAL
+#endif
 static inline int hfi_crtc_init(struct sde_crtc *sde_crtc)
 {
 	return -HFI_ERROR;

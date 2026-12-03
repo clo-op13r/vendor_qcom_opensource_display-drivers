@@ -1393,7 +1393,7 @@ int dsi_display_check_status(struct drm_connector *connector, void *display,
 			DSI_WARN("[ESD] Panel in aod state, skip esd check!\n");
 			goto release_panel_lock;
 		}
-		DSI_WARN("dsi_display_check_status,time_gap=%d\n",time_gap);
+		DSI_WARN("dsi_display_check_status,time_gap=%lld\n",time_gap);
 	}
 #endif /* OPLUS_FEATURE_DISPLAY */
 
@@ -4166,9 +4166,9 @@ static int dsi_display_broadcast_cmd(struct dsi_display *display, struct dsi_cmd
 	if (phy_pll_bypass(display))
 		return 0;
 #ifdef OPLUS_FEATURE_DISPLAY
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_ESD_SWITCH_PAGE);
+	rc = dsi_panel_tx_cmd_set(display->panel, DSI_CMD_ESD_SWITCH_PAGE);
 	if (rc) {
-		DSI_ERR("[%s] failed to send DSI_CMD_ESD_SWITCH_PAGE, rc=%d\n", panel->name, rc);
+		DSI_ERR("[%s] failed to send DSI_CMD_ESD_SWITCH_PAGE, rc=%d\n", display->panel->name, rc);
 		return rc;
 	}
 #endif /* OPLUS_FEATURE_DISPLAY */
@@ -9214,7 +9214,7 @@ static int dsi_display_get_modes_helper(struct dsi_display *display,
 			}
 
 			dsi_display_get_dfps_timing(display, sub_mode,
-					curr_refresh_rate);
+					curr_refresh_rate, i);
 			dsi_panel_get_fps_switch_cmd(display->panel, sub_mode,
 					sub_mode->timing.refresh_rate);
 			sub_mode->panel_mode_caps = DSI_OP_VIDEO_MODE;
@@ -11789,3 +11789,17 @@ module_param_string(dsi_display1, dsi_display_secondary, MAX_CMDLINE_PARAM_LEN,
 								0600);
 MODULE_PARM_DESC(dsi_display1,
 	"msm_drm.dsi_display1=<display node>:<configX> where <display node> is 'secondary dsi display node name' and <configX> where x represents index in the topology list");
+
+#ifdef OPLUS_FEATURE_DISPLAY
+struct dsi_display *get_main_display(void)
+{
+	return primary_display;
+}
+EXPORT_SYMBOL(get_main_display);
+
+struct dsi_display *get_sec_display(void)
+{
+	return secondary_display;
+}
+EXPORT_SYMBOL(get_sec_display);
+#endif

@@ -761,7 +761,7 @@ int oplus_ofp_property_update(void *sde_connector, void *sde_connector_state, in
 	switch (prop_id) {
 	case CONNECTOR_PROP_HBM_ENABLE:
 		if (prop_val != p_oplus_ofp_params->hbm_enable) {
-			OFP_INFO("HBM_ENABLE:%lu,dim:%lu,fingerpress:%lu,icon:%lu,aod:%lu\n", prop_val, (prop_val & OPLUS_OFP_PROPERTY_DIM_LAYER),
+			OFP_INFO("HBM_ENABLE:%llu,dim:%llu,fingerpress:%llu,icon:%llu,aod:%llu\n", prop_val, (prop_val & OPLUS_OFP_PROPERTY_DIM_LAYER),
 				(prop_val & OPLUS_OFP_PROPERTY_FINGERPRESS_LAYER), (prop_val & OPLUS_OFP_PROPERTY_ICON_LAYER),
 					(prop_val & OPLUS_OFP_PROPERTY_AOD_LAYER));
 		}
@@ -3662,7 +3662,7 @@ ktime_t oplus_get_doze_disable_time(void)
 		return 0;
 	}
 
-	OFP_INFO("oplus_get_doze_disable_time=%lu\n", ktime_to_ms(p_oplus_ofp_params->aod_off_cmd_timestamp));
+	OFP_INFO("oplus_get_doze_disable_time=%lld\n", ktime_to_ms(p_oplus_ofp_params->aod_off_cmd_timestamp));
 	return p_oplus_ofp_params->aod_off_cmd_timestamp;
 }
 
@@ -3719,7 +3719,7 @@ int oplus_ofp_aod_off_handle(void *dsi_display)
 
 	/* aod off cmds are sent to ddic */
 	p_oplus_ofp_params->aod_off_cmd_timestamp = ktime_get();
-	OFP_DEBUG("aod_off_cmd_timestamp:%lu\n", ktime_to_ms(p_oplus_ofp_params->aod_off_cmd_timestamp));
+	OFP_DEBUG("aod_off_cmd_timestamp:%lld\n", ktime_to_ms(p_oplus_ofp_params->aod_off_cmd_timestamp));
 
 	/* update backlight after exit aod mode */
 	OFP_INFO("aod off set backlight\n");

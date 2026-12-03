@@ -1385,12 +1385,12 @@ int oplus_display_panel_set_cabc_status(void *buf)
 	}
 
 	if(display->panel->power_mode != SDE_MODE_DPMS_ON) {
-		LCD_WARN("display panel is not on, buf=[%s]\n", buf);
+		LCD_WARN("display panel is not on, buf=[%p]\n", buf);
 		rc = -EFAULT;
 		return rc;
 	}
 
-	LCD_INFO("Set cabc status: %d, buf=[%s]\n", *cabc_status, buf);
+	LCD_INFO("Set cabc status: %d, buf=[%p]\n", *cabc_status, buf);
 	mutex_lock(&display->display_lock);
 	mutex_lock(&panel->panel_lock);
 
@@ -1460,10 +1460,10 @@ int oplus_display_panel_set_dre_status(void *buf)
 			/*	disp_aal_set_dre_en(1);  MTK AAL api */
 		}
 		oplus_dre_status = *dre_status;
-		LCD_INFO("buf = [%s], oplus_dre_status = %d\n",
+		LCD_INFO("buf = [%p], oplus_dre_status = %d\n",
 				buf, oplus_dre_status);
 	} else {
-		LCD_WARN("buf = [%s], but display panel status is not on\n",
+		LCD_WARN("dre_status = [%u], but display panel status is not on\n",
 				*dre_status);
 	}
 
@@ -1482,7 +1482,7 @@ int oplus_display_panel_set_dither_status(void *buf)
 {
 	uint32_t *dither_enable = buf;
 	oplus_dither_enable = *dither_enable;
-	LCD_INFO("buf = [%s], oplus_dither_enable = %d\n",
+	LCD_INFO("buf = [%p], oplus_dither_enable = %d\n",
 			buf, oplus_dither_enable);
 
 	return 0;
@@ -2527,7 +2527,7 @@ void oplus_set_pwm_switch_cmd_te_flag(struct sde_connector *c_conn)
 int oplus_display_set_shutdown_flag(void *buf)
 {
 	shutdown_flag = 1;
-	pr_err("debug for %s, buf = [%s], shutdown_flag = %d\n",
+	pr_err("debug for %s, buf = [%p], shutdown_flag = %d\n",
 			__func__, buf, shutdown_flag);
 
 	return 0;

@@ -4172,8 +4172,11 @@ static void _sde_plane_update_properties(struct drm_plane *plane,
 	}
 
 #ifdef OPLUS_FEATURE_DISPLAY
-	snprintf(tag_name, sizeof(tag_name), "_sde_plane_update_properties pstate->dirty:0x%x", pstate->dirty);
-	OPLUS_LCD_TRACE_BEGIN(tag_name);
+	{
+		char tag_name[128];
+		snprintf(tag_name, sizeof(tag_name), "_sde_plane_update_properties pstate->dirty:0x%x", pstate->dirty);
+		OPLUS_LCD_TRACE_BEGIN(tag_name);
+	}
 #endif
 
 	fmt = to_sde_format(msm_fmt);

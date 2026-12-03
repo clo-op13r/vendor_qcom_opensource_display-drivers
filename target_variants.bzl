@@ -11,6 +11,7 @@ targets = [
     "monaco",
     "niobe",
     "parrot",
+    "pineapple",
     "seraph",
     "shikra",
     "sun",
