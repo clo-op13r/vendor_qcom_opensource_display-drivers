@@ -4538,6 +4538,19 @@ static void sde_encoder_off_work(struct kthread_work *work)
 
 	SDE_ATRACE_BEGIN("sde_encoder_off_work");
 	mutex_lock(&sde_enc->off_work_lock);
+#ifdef OPLUS_FEATURE_DISPLAY_ADFR
+	if (sde_enc->crtc && sde_enc->cur_master && sde_enc->cur_master->connector) {
+		struct sde_crtc *sde_crtc = to_sde_crtc(sde_enc->crtc);
+		struct sde_connector *sde_conn = to_sde_connector(sde_enc->cur_master->connector);
+
+		if (sde_enc->rc_state == SDE_ENC_RC_STATE_ON
+				&& !sde_conn->panel_dead
+				&& !sde_crtc_frame_pending(sde_enc->crtc)
+				&& !atomic_read(&sde_crtc->kickoff_in_progress)) {
+			oplus_adfr_idle_mode_handle(sde_enc, true);
+		}
+	}
+#endif /* OPLUS_FEATURE_DISPLAY_ADFR */
 	sde_encoder_idle_request(drm_enc);
 	mutex_unlock(&sde_enc->off_work_lock);
 	SDE_ATRACE_END("sde_encoder_off_work");

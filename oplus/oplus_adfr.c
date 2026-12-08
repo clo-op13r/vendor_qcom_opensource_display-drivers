@@ -1824,8 +1824,15 @@ int oplus_adfr_status_reset(void *dsi_panel)
 			ADFR_ERR("failed to update fakeframe status, rc=%d\n", rc);
 		}
 
-		p_oplus_adfr_params->sa_min_fps = refresh_rate;
-		p_oplus_adfr_params->sa_min_fps_updated = false;
+		p_oplus_adfr_params->idle_mode = OPLUS_ADFR_IDLE_OFF;
+		OPLUS_ADFR_TRACE_INT("oplus_adfr_idle_mode", p_oplus_adfr_params->idle_mode);
+		if (p_oplus_adfr_params->sysfs_sa_min_fps) {
+			p_oplus_adfr_params->sa_min_fps = p_oplus_adfr_params->sysfs_sa_min_fps;
+			p_oplus_adfr_params->sa_min_fps_updated = true;
+		} else {
+			p_oplus_adfr_params->sa_min_fps = refresh_rate;
+			p_oplus_adfr_params->sa_min_fps_updated = false;
+		}
 		if (oplus_adfr_high_precision_sa_mode_is_enabled(p_oplus_adfr_params)) {
 			p_oplus_adfr_params->sa_high_precision_fps_updated = false;
 		}
@@ -3409,6 +3416,8 @@ int oplus_adfr_idle_mode_handle(void *sde_encoder_virt, bool enter_idle)
 				rc = oplus_adfr_min_fps_update(display, p_oplus_adfr_params->sa_min_fps);
 				if (rc) {
 					ADFR_ERR("failed to update sa min fps, rc=%d\n", rc);
+				} else {
+					p_oplus_adfr_params->sa_min_fps_updated = false;
 				}
 				ADFR_DEBUG("enter idle, min fps is %u\n", p_oplus_adfr_params->sa_min_fps);
 
@@ -6249,6 +6258,7 @@ ssize_t oplus_adfr_set_min_fps_attr(struct kobject *obj,
 
 	h_skew = display->panel->cur_mode->timing.h_skew;
 	if (h_skew == STANDARD_ADFR || h_skew == STANDARD_MFR) {
+		p_oplus_adfr_params->sysfs_sa_min_fps = minfps;
 		p_oplus_adfr_params->sa_min_fps = minfps;
 		p_oplus_adfr_params->sa_min_fps_updated = true;
 		ADFR_INFO("oplus_adfr_sa_min_fps:%u\n", p_oplus_adfr_params->sa_min_fps);

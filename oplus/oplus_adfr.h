@@ -149,6 +149,7 @@ struct oplus_adfr_params {
 	bool auto_mode_updated;							/* indicates whether auto mode is updated or not */
 	bool need_filter_auto_on_cmd;					/* indicates whether auto on cmds need to be filtered if auto off cmds have been sent within one frame or not */
 	unsigned int sa_min_fps;						/* the minimum self-refresh rate when no image would be sent to ddic in sa mode */
+	unsigned int sysfs_sa_min_fps;					/* sticky sysfs min fps preserved across timing switches */
 	bool sa_min_fps_updated;						/* indicates whether sa min fps is updated or not */
 	bool skip_min_fps_setting;						/* indicates whether min fps setting should be skipped or not */
 	unsigned int sw_fps;							/* software vsync value */
