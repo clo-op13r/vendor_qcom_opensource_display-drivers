@@ -777,7 +777,7 @@ int sde_power_enable_power_domain(struct sde_power_handle *phandle,
 		if (atomic_read(&pd_handle->enabled) == 1)
 			return 0;
 
-		ret = pm_runtime_get_sync(pd); /* Enables pd if it exists */
+		ret = pm_runtime_resume_and_get(pd); /* Enables pd if it exists */
 		if (ret < 0) {
 			pr_err("failed to enable runtime PM for %s: %d\n",
 				pm_domain_name, ret);
@@ -1272,14 +1272,14 @@ clk_err:
 rsc_err:
 	sde_power_scale_reg_bus(phandle, VOTE_INDEX_DISABLE, true);
 reg_bus_hdl_err:
-	sde_cesta_resource_disable(SDE_CESTA_INDEX);
-core_int2_gdsc_err:
 	if (!phandle->gdsc2_blocked)
 		sde_power_enable_power_domain(phandle, SDE_POWER_PD_ID_INT2_GDSC, false);
+core_int2_gdsc_err:
+	sde_cesta_resource_disable(SDE_CESTA_INDEX);
 cesta_err:
-	msm_dss_enable_vreg(mp->vreg_config, mp->num_vreg, 0);
-core_gdsc_err:
 	sde_power_enable_power_domain(phandle, SDE_POWER_PD_ID_GDSC, false);
+core_gdsc_err:
+	msm_dss_enable_vreg(mp->vreg_config, mp->num_vreg, 0);
 bus_err:
 	for (i-- ; i >= 0 && phandle->data_bus_handle[i].data_paths_cnt > 0; i--)
 		_sde_power_data_bus_set_quota(

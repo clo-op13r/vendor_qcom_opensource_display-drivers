@@ -466,8 +466,9 @@ static int sde_rotator_resource_ctrl(struct sde_rot_mgr *mgr, int enable)
 	int ret;
 
 	if (enable) {
-		mgr->res_ref_cnt++;
-		ret = pm_runtime_get_sync(&mgr->pdev->dev);
+		ret = pm_runtime_resume_and_get(&mgr->pdev->dev);
+		if (ret >= 0)
+			mgr->res_ref_cnt++;
 	} else {
 		mgr->res_ref_cnt--;
 		ret = pm_runtime_put_sync(&mgr->pdev->dev);

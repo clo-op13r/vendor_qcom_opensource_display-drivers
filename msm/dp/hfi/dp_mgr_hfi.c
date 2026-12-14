@@ -662,7 +662,7 @@ static int _hfi_power_init(struct dp_mgr_hfi_priv *hfi_priv)
 	genpd = pd_to_genpd(dev->pm_domain);
 	genpd->flags |= (GENPD_FLAG_ACTIVE_WAKEUP | GENPD_FLAG_ALWAYS_ON);
 
-	rc = pm_runtime_get_sync(dev);
+	rc = pm_runtime_resume_and_get(dev);
 	if (rc < 0) {
 		DP_ERR("Fail to enable pd_dp_phy_gdsc regulator ret = %d\n", rc);
 		genpd->flags &= ~(GENPD_FLAG_ACTIVE_WAKEUP | GENPD_FLAG_ALWAYS_ON);

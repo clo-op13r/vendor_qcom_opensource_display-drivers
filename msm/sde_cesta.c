@@ -1364,7 +1364,7 @@ static int sde_cesta_probe(struct platform_device *pdev)
 
 	cesta->phandle.cesta_pd = true;
 	if (cesta->pd_fs)
-		ret = pm_runtime_get_sync(cesta->pd_fs);
+		ret = pm_runtime_resume_and_get(cesta->pd_fs);
 	else if (cesta->fs)
 		ret = regulator_enable(cesta->fs);
 	else

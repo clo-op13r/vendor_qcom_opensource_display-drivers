@@ -107,7 +107,7 @@ static void dp_power_phy_gdsc(struct dp_power *dp_power, bool on)
 					on ? "enable" : "disable", rc);
 	} else if (dp_power->pd_dp_phy_gdsc) {
 		if (on)
-			rc = pm_runtime_get_sync(dp_power->pd_dp_phy_gdsc);
+			rc = pm_runtime_resume_and_get(dp_power->pd_dp_phy_gdsc);
 		else
 			rc = pm_runtime_put_sync(dp_power->pd_dp_phy_gdsc);
 
