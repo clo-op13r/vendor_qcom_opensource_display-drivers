@@ -1395,7 +1395,7 @@ int dsi_display_check_status(struct drm_connector *connector, void *display,
 			DSI_WARN("[ESD] Panel in aod state, skip esd check!\n");
 			goto release_panel_lock;
 		}
-		DSI_WARN("dsi_display_check_status,time_gap=%lld\n",time_gap);
+		DSI_DEBUG("%s: time_gap=%lld\n", __func__, time_gap);
 	}
 #endif /* OPLUS_FEATURE_DISPLAY */
 

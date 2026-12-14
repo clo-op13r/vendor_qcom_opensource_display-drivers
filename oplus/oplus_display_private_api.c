@@ -1227,7 +1227,7 @@ static ssize_t oplus_display_get_hbm_max_debug(struct kobject *obj,
 
 	mutex_unlock(&panel->panel_lock);
 	mutex_unlock(&display->display_lock);
-	LCD_INFO("Get hbm max state: %d\n", hbm_max_state);
+	LCD_DEBUG("Get hbm max state: %d\n", hbm_max_state);
 
 	return sysfs_emit(buf, "%d\n", hbm_max_state);
 }

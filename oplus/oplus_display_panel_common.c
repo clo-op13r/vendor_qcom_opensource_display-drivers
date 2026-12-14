@@ -2422,7 +2422,7 @@ int oplus_display_panel_get_hbm_max(void *data)
 
 	mutex_unlock(&panel->panel_lock);
 	mutex_unlock(&display->display_lock);
-	LCD_INFO("Get hbm max state: %d\n", *hbm_max_state);
+	LCD_DEBUG("Get hbm max state: %d\n", *hbm_max_state);
 
 	return rc;
 }
