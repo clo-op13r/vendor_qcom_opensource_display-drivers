@@ -1464,8 +1464,8 @@ static int oplus_dsi_panel_create_cmd_packets(const char *data,
 	return rc;
 error_free_payloads:
 	for (i = i - 1; i >= 0; i--) {
-		cmd--;
-		kfree(cmd->msg.tx_buf);
+		kfree(cmd[i].msg.tx_buf);
+		cmd[i].msg.tx_buf = NULL;
 	}
 
 	return rc;
@@ -1624,6 +1624,14 @@ static ssize_t oplus_display_set_dsi_command(struct kobject *obj,
 
 	mutex_lock(&display->panel->panel_lock);
 
+	if (cmd->cmds) {
+		u32 j;
+
+		for (j = 0; j < cmd->count; j++) {
+			kfree(cmd->cmds[j].msg.tx_buf);
+			cmd->cmds[j].msg.tx_buf = NULL;
+		}
+	}
 	kfree(cmd->cmds);
 	cmd->cmds = cmds;
 	cmd->count = packet_count;

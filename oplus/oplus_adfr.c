@@ -3807,9 +3807,14 @@ static irqreturn_t oplus_adfr_test_te_irq_handler(int irq, void *data)
 			p_oplus_adfr_params->test_te.last_timestamp = current_timestamp;
 			goto end;
 		}
-		if (current_timestamp == p_oplus_adfr_params->test_te.last_timestamp)
+		if (current_timestamp <= p_oplus_adfr_params->test_te.last_timestamp)
 			goto end;
-		temp_refresh_rate = 1000 / (current_timestamp - p_oplus_adfr_params->test_te.last_timestamp);
+		{
+			u64 delta = current_timestamp - p_oplus_adfr_params->test_te.last_timestamp;
+			temp_refresh_rate = (unsigned int)((1000 + delta / 2) / delta);
+			if (temp_refresh_rate == 0)
+				temp_refresh_rate = 1;
+		}
 
 		/* filtering algorithm */
 		if ((mode->timing.h_skew == STANDARD_ADFR) || (mode->timing.h_skew == STANDARD_MFR)) {
@@ -5994,10 +5999,20 @@ int oplus_adfr_set_test_te(void *buf)
 	if (old_config == OPLUS_ADFR_TEST_TE_DISABLE &&
 	    *test_te_config != OPLUS_ADFR_TEST_TE_DISABLE) {
 		p_oplus_adfr_params->test_te.last_timestamp = 0;
+		p_oplus_adfr_params->test_te.high_refresh_rate_count = 0;
+		p_oplus_adfr_params->test_te.middle_refresh_rate_count = 0;
+		p_oplus_adfr_params->test_te.refresh_rate =
+			(p_oplus_adfr_params->idle_mode == OPLUS_ADFR_IDLE_ON)
+				? p_oplus_adfr_params->sa_min_fps : 0;
 		enable_irq(test_te_irq);
 	} else if (old_config != OPLUS_ADFR_TEST_TE_DISABLE &&
 		   *test_te_config == OPLUS_ADFR_TEST_TE_DISABLE) {
 		disable_irq(test_te_irq);
+		hrtimer_cancel(&p_oplus_adfr_params->test_te.timer);
+		p_oplus_adfr_params->test_te.last_timestamp = 0;
+		p_oplus_adfr_params->test_te.high_refresh_rate_count = 0;
+		p_oplus_adfr_params->test_te.middle_refresh_rate_count = 0;
+		p_oplus_adfr_params->test_te.refresh_rate = 0;
 	}
 	mutex_unlock(&display->display_lock);
 
@@ -6048,10 +6063,12 @@ int oplus_adfr_get_test_te(void *buf)
 
 	if (!gpio_is_valid(p_oplus_adfr_params->test_te.gpio)) {
 		*refresh_rate = display->panel->cur_mode->timing.refresh_rate;
-		ADFR_INFO("test te gpio is invalid, use current timing refresh rate\n");
+		ADFR_DEBUG("test te gpio is invalid, use current timing refresh rate\n");
+	} else if (READ_ONCE(p_oplus_adfr_params->test_te.config) == OPLUS_ADFR_TEST_TE_DISABLE) {
+		*refresh_rate = 0;
 	} else {
 		*refresh_rate = p_oplus_adfr_params->test_te.refresh_rate;
-		ADFR_INFO("oplus_adfr_test_te_refresh_rate:%u\n", *refresh_rate);
+		ADFR_DEBUG("oplus_adfr_test_te_refresh_rate:%u\n", *refresh_rate);
 	}
 
 	ADFR_DEBUG("oplus_adfr_test_te_refresh_rate:%u\n", *refresh_rate);
@@ -6118,12 +6135,14 @@ ssize_t oplus_adfr_get_test_te_attr(struct kobject *obj,
 
 	if (!gpio_is_valid(p_oplus_adfr_params->test_te.gpio)) {
 		refresh_rate = display->panel->cur_mode->timing.refresh_rate;
-		ADFR_INFO("test te gpio is invalid, use current timing refresh rate\n");
+		ADFR_DEBUG("test te gpio is invalid, use current timing refresh rate\n");
+	} else if (READ_ONCE(p_oplus_adfr_params->test_te.config) == OPLUS_ADFR_TEST_TE_DISABLE) {
+		refresh_rate = 0;
 	} else {
 		refresh_rate = p_oplus_adfr_params->test_te.refresh_rate;
 	}
 
-	ADFR_INFO("oplus_adfr_test_te_refresh_rate:%u\n", refresh_rate);
+	ADFR_DEBUG("oplus_adfr_test_te_refresh_rate:%u\n", refresh_rate);
 
 	OPLUS_ADFR_TRACE_END("oplus_adfr_get_test_te_attr");
 

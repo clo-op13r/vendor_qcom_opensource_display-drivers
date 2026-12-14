@@ -137,7 +137,7 @@ int oplus_display_update_oha_mode(struct drm_crtc_state *cstate,
 		if (rc) {
 			LCD_ERR("[%s] failed to disable DSI core clocks, rc=%d\n",
 				display->name, rc);
-			goto error;
+			goto unlock_display;
 		}
 	}
 
@@ -161,10 +161,13 @@ error:
 	mutex_unlock(&display->panel->panel_lock);
 
 	if (display->config.panel_mode == DSI_OP_CMD_MODE) {
-		rc = dsi_display_clk_ctrl(display->dsi_clk_handle,
+		int clk_rc = dsi_display_clk_ctrl(display->dsi_clk_handle,
 				DSI_CORE_CLK, DSI_CLK_OFF);
+		if (clk_rc && !rc)
+			rc = clk_rc;
 	}
 
+unlock_display:
 	mutex_unlock(&display->display_lock);
 
 	return rc;
@@ -406,7 +409,7 @@ int oplus_display_panel_update_oha_mode(void)
 		if (rc) {
 			LCD_ERR("[%s] failed to disable DSI core clocks, rc=%d\n",
 				display->name, rc);
-			goto error;
+			goto unlock_display;
 		}
 	}
 
@@ -430,10 +433,13 @@ error:
 	mutex_unlock(&display->panel->panel_lock);
 
 	if (display->config.panel_mode == DSI_OP_CMD_MODE) {
-		rc = dsi_display_clk_ctrl(display->dsi_clk_handle,
+		int clk_rc = dsi_display_clk_ctrl(display->dsi_clk_handle,
 				DSI_CORE_CLK, DSI_CLK_OFF);
+		if (clk_rc && !rc)
+			rc = clk_rc;
 	}
 
+unlock_display:
 	mutex_unlock(&display->display_lock);
 
 	return rc;

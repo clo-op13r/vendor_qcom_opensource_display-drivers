@@ -1133,6 +1133,8 @@ int oplus_panel_cmd_reg_replace(struct dsi_panel *panel, enum dsi_cmd_set_type t
 	for (i = 0; i < count; i++) {
 		tx_len = cmds[i].msg.tx_len;
 		tx_buf = (u8 *)cmds[i].msg.tx_buf;
+		if (!tx_buf || tx_len == 0)
+			continue;
 		if (cmd == tx_buf[0]) {
 			if ((tx_len - 1) != replace_reg_len) {
 				tx_len = replace_reg_len + 1;
@@ -1143,10 +1145,9 @@ int oplus_panel_cmd_reg_replace(struct dsi_panel *panel, enum dsi_cmd_set_type t
 					return rc;
 				}
 				payload[0] = tx_buf[0];
-				if (tx_buf) {
-					kfree(tx_buf);
-				}
+				kfree(tx_buf);
 				tx_buf = payload;
+				cmds[i].msg.tx_buf = payload;
 				cmds[i].msg.tx_len = tx_len;
 			}
 			tx_buf++;
@@ -1396,7 +1397,7 @@ int oplus_panel_cmd_reg_replace_specific_row(struct dsi_panel *panel, struct dsi
 	cmds = mode->priv_info->cmd_sets[type].cmds;
 	count = mode->priv_info->cmd_sets[type].count;
 
-	if (row > count) {
+	if (row == 0 || row > count) {
 		DSI_ERR("Exceeding the number of rows of the command\n");
 		return -EFAULT;
 	}
@@ -1404,6 +1405,10 @@ int oplus_panel_cmd_reg_replace_specific_row(struct dsi_panel *panel, struct dsi
 
 	tx_len = cmds[index].msg.tx_len;
 	tx_buf = (u8 *)cmds[index].msg.tx_buf;
+	if (!tx_buf || tx_len == 0) {
+		DSI_ERR("Invalid dsi command buffer\n");
+		return -EINVAL;
+	}
 	if ((tx_len - 1) != replace_reg_len) {
 		tx_len = replace_reg_len + 1;
 		size = tx_len * sizeof(u8);
@@ -1413,10 +1418,9 @@ int oplus_panel_cmd_reg_replace_specific_row(struct dsi_panel *panel, struct dsi
 			return rc;
 		}
 		payload[0] = tx_buf[0];
-		if (tx_buf) {
-			kfree(tx_buf);
-		}
+		kfree(tx_buf);
 		tx_buf = payload;
+		cmds[index].msg.tx_buf = payload;
 		cmds[index].msg.tx_len = tx_len;
 	}
 	tx_buf++;
