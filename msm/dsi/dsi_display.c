@@ -11168,13 +11168,14 @@ int dsi_display_enable(struct dsi_display *display)
 		oplus_panel_need_to_set_demura2_offset(display->panel);
 
 		if (!strcmp(display->panel->name, "AA577 P 3 A0020 dsc cmd mode panel")) {
-			oplus_display_panel_A0020_gamma_compensation(display);
-			DSI_ERR("oplus_display_panel_A0020_gamma_compensation success\n");
-			if (display->panel->oplus_priv.gamma_compensation_support && g_gamma_regs_read_done) {
+			rc = oplus_display_panel_A0020_gamma_compensation(display);
+			if (rc) {
+				DSI_ERR("AA577 gamma calibration failed, rc=%d\n", rc);
+			} else if (display->panel->oplus_priv.gamma_compensation_support &&
+				   g_gamma_regs_read_done) {
 				rc = dsi_panel_tx_cmd_set(display->panel, DSI_CMD_GAMMA_COMPENSATION);
-				if (rc) {
-				DSI_ERR("send DSI_CMD_GAMMA_COMPENSATION failed\n");
-				}
+				if (rc)
+					DSI_ERR("send DSI_CMD_GAMMA_COMPENSATION failed\n");
 			}
 		}
 

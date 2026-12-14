@@ -269,7 +269,6 @@ struct dsi_display *oplus_display_get_current_display(void)
 }
 
 #define A0020_GAMMA_COMPENSATION_READ_RETRY_MAX 5
-#define A0020_GAMMA_COMPENSATION_PERCENTAGE1 70/100
 #define REG_SIZE 256
 #define OPLUS_DSI_CMD_PRINT_BUF_SIZE 1024
 #define A0020_GAMMA_COMPENSATION_READ_LENGTH 6
@@ -279,14 +278,15 @@ struct dsi_display *oplus_display_get_current_display(void)
 #define A0020_GAMMA_COMPENSATION_BAND_VALUE1 0x97
 #define A0020_GAMMA_COMPENSATION_BAND_VALUE2 0xBB
 
-static int oplus_panel_gamma_compensation_read_reg(struct dsi_panel *panel, struct dsi_display_ctrl *m_ctrl, char *regs, u8 page_value)
+static int oplus_panel_gamma_compensation_read_reg(struct dsi_panel *panel,
+		struct dsi_display_ctrl *m_ctrl, u8 *regs, u8 page_value)
 {
 	int rc = 0;
 	u32 cnt = 0;
 	int index = 0;
 	u8 cmd = A0020_GAMMA_COMPENSATION_BAND_REG;
 	size_t replace_reg_len = 1;
-	char replace_reg[REG_SIZE] = {0};
+	u8 replace_reg[REG_SIZE] = {0};
 	char print_buf[OPLUS_DSI_CMD_PRINT_BUF_SIZE] = {0};
 
 	memset(replace_reg, 0, sizeof(replace_reg));
@@ -305,9 +305,9 @@ static int oplus_panel_gamma_compensation_read_reg(struct dsi_panel *panel, stru
 	/* Read back the A0020_GAMMA_COMPENSATION_READ_REG register, A0020_GAMMA_COMPENSATION_READ_LENGTH*/
 	rc = dsi_panel_read_panel_reg_unlock(m_ctrl, panel, A0020_GAMMA_COMPENSATION_READ_REG,
 			regs, A0020_GAMMA_COMPENSATION_READ_LENGTH);
-	if (rc < 0) {
-		DSI_ERR("failed to read A0020_GAMMA_COMPENSATION_READ_REG rc=%d\n", rc);
-		return rc;
+	if (rc != A0020_GAMMA_COMPENSATION_READ_LENGTH) {
+		DSI_ERR("failed to read A0020 gamma registers, rc=%d\n", rc);
+		return rc < 0 ? rc : -EIO;
 	}
 
 	cnt = 0;
@@ -320,161 +320,103 @@ static int oplus_panel_gamma_compensation_read_reg(struct dsi_panel *panel, stru
 	return 0;
 }
 
+static void oplus_panel_scale_a0020_gamma(u8 *regs)
+{
+	u32 green = ((u32)regs[2] << 8) | regs[3];
+
+	green = green * 70 / 100;
+	memset(regs, 0, A0020_GAMMA_COMPENSATION_READ_LENGTH);
+	regs[2] = green >> 8;
+	regs[3] = green;
+}
+
 bool g_gamma_regs_read_done = false;
 EXPORT_SYMBOL(g_gamma_regs_read_done);
 int oplus_display_panel_A0020_gamma_compensation(struct dsi_display *display)
 {
-	u32 retry_count = 0;
-	u32 index = 0;
+	struct dsi_display_ctrl *m_ctrl;
+	struct dsi_panel *panel;
+	struct dsi_display_mode *mode;
+	u8 regs1[A0020_GAMMA_COMPENSATION_READ_LENGTH];
+	u8 regs2[A0020_GAMMA_COMPENSATION_READ_LENGTH];
+	u8 regs1_last[A0020_GAMMA_COMPENSATION_READ_LENGTH] = {0};
+	u8 regs2_last[A0020_GAMMA_COMPENSATION_READ_LENGTH] = {0};
+	const u8 zero[A0020_GAMMA_COMPENSATION_READ_LENGTH] = {0};
+	unsigned int retry, index;
+	bool stable = false;
 	int rc = 0;
-	u32 cnt = 0;
-	u32 reg_tmp = 0;
-	struct dsi_display_mode *mode = NULL;
-	char print_buf[OPLUS_DSI_CMD_PRINT_BUF_SIZE] = {0};
-	struct dsi_display_ctrl *m_ctrl = NULL;
-	struct dsi_panel *panel = display->panel;
-	char regs1[A0020_GAMMA_COMPENSATION_READ_LENGTH] = {0};
-	char regs2[A0020_GAMMA_COMPENSATION_READ_LENGTH] = {0};
 
-	char regs1_last[A0020_GAMMA_COMPENSATION_READ_LENGTH] = {0};
-	char regs2_last[A0020_GAMMA_COMPENSATION_READ_LENGTH] = {0};
+	if (!display || !display->panel)
+		return -EINVAL;
 
-	const char reg_base[A0020_GAMMA_COMPENSATION_READ_LENGTH] = {0};
-
-	if (!panel) {
-		DSI_ERR("panel is null\n");
-		return  -EINVAL;
-	}
+	panel = display->panel;
+	if (!panel->oplus_priv.gamma_compensation_support)
+		return 0;
 
 	m_ctrl = &display->ctrl[display->cmd_master_idx];
 
-	if (!m_ctrl) {
-		DSI_ERR("ctrl is null\n");
-		return -EINVAL;
-	}
-
-	if (!panel->oplus_priv.gamma_compensation_support) {
-		LCD_INFO("panel gamma compensation isn't supported\n");
-		return rc;
-	}
-
-	if (display->panel->power_mode != SDE_MODE_DPMS_ON) {
-		DSI_ERR("display panel in off status / compensation\n");
-		return -EINVAL;
-	}
-	if (!display->panel->panel_initialized) {
-		DSI_ERR("panel initialized = false\n");
-		return -EINVAL;
-	}
-
 	mutex_lock(&display->display_lock);
-	mutex_lock(&display->panel->panel_lock);
-	while(!g_gamma_regs_read_done && retry_count < A0020_GAMMA_COMPENSATION_READ_RETRY_MAX) {
-		LCD_INFO("read gamma compensation regs, retry_count=%d\n", retry_count);
-		memset(regs1, 0, A0020_GAMMA_COMPENSATION_READ_LENGTH);
+	mutex_lock(&panel->panel_lock);
 
-		rc = oplus_panel_gamma_compensation_read_reg(panel, m_ctrl, regs1, A0020_GAMMA_COMPENSATION_BAND_VALUE1);
-		if (rc) {
-			DSI_ERR("panel read reg1 failed\n");
-			retry_count++;
+	if (g_gamma_regs_read_done)
+		goto unlock;
+
+	if (panel->power_mode != SDE_MODE_DPMS_ON || !panel->panel_initialized ||
+	    !display->modes || !panel->num_display_modes) {
+		rc = -EINVAL;
+		goto unlock;
+	}
+
+	for (retry = 0; retry < A0020_GAMMA_COMPENSATION_READ_RETRY_MAX; retry++) {
+		rc = oplus_panel_gamma_compensation_read_reg(panel, m_ctrl, regs1,
+			A0020_GAMMA_COMPENSATION_BAND_VALUE1);
+		if (rc)
 			continue;
-		}
 
-		rc = oplus_panel_gamma_compensation_read_reg(panel, m_ctrl, regs2, A0020_GAMMA_COMPENSATION_BAND_VALUE2);
-		if (rc) {
-			DSI_ERR("panel read reg1 failed\n");
-			retry_count++;
+		rc = oplus_panel_gamma_compensation_read_reg(panel, m_ctrl, regs2,
+			A0020_GAMMA_COMPENSATION_BAND_VALUE2);
+		if (rc)
 			continue;
+
+		if (memcmp(regs1, zero, sizeof(regs1)) && memcmp(regs2, zero, sizeof(regs2)) &&
+		    !memcmp(regs1, regs1_last, sizeof(regs1)) &&
+		    !memcmp(regs2, regs2_last, sizeof(regs2))) {
+			stable = true;
+			break;
 		}
 
-		if (!memcmp(regs1, reg_base, sizeof(reg_base)) || memcmp(regs1, regs1_last, sizeof(regs1_last))||
-			!memcmp(regs2, reg_base, sizeof(reg_base)) || memcmp(regs2, regs2_last, sizeof(regs2_last))) {
-			DSI_WARN("gamma compensation regs is invalid, retry\n");
-			memcpy(regs1_last, regs1, A0020_GAMMA_COMPENSATION_READ_LENGTH);
-			retry_count++;
-			memcpy(regs2_last, regs2, A0020_GAMMA_COMPENSATION_READ_LENGTH);
-			retry_count++;
-			continue;
-		}
-
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_GAMMA_COMPENSATION_PAGE0);
-		if (rc) {
-			DSI_ERR("send DSI_CMD_GAMMA_COMPENSATION_PAGE0 failed\n");
-		}
-
-		g_gamma_regs_read_done = true;
-		LCD_INFO("gamma compensation read success");
-		break;
-	}
-	mutex_unlock(&display->panel->panel_lock);
-	mutex_unlock(&display->display_lock);
-
-	if (!g_gamma_regs_read_done) {
-		return -EFAULT;
+		memcpy(regs1_last, regs1, sizeof(regs1));
+		memcpy(regs2_last, regs2, sizeof(regs2));
 	}
 
-	for (index = 0; index < (A0020_GAMMA_COMPENSATION_READ_LENGTH - 1); index = index+2) {
-		if(index == 2) {
-			reg_tmp = regs1[index] << 8 | regs1[index+1];
-			regs1[index] = (reg_tmp*A0020_GAMMA_COMPENSATION_PERCENTAGE1) >> 8 & 0xFF;
-			regs1[index+1] = (reg_tmp*A0020_GAMMA_COMPENSATION_PERCENTAGE1) & 0xFF;
-
-			reg_tmp = regs2[index] << 8 | regs2[index+1];
-			regs2[index] = (reg_tmp*A0020_GAMMA_COMPENSATION_PERCENTAGE1) >> 8 & 0xFF;
-			regs2[index+1] = (reg_tmp*A0020_GAMMA_COMPENSATION_PERCENTAGE1) & 0xFF;
-		} else {
-			reg_tmp = regs1[index] << 8 | regs1[index+1];
-			regs1[index] = (reg_tmp * 0) >> 8 & 0xFF;
-			regs1[index+1] = (reg_tmp * 0) & 0xFF;
-
-			reg_tmp = regs2[index] << 8 | regs2[index+1];
-			regs2[index] = (reg_tmp * 0) >> 8 & 0xFF;
-			regs2[index+1] = (reg_tmp * 0) & 0xFF;
-		}
+	/* Restore the normal register page even if calibration reads failed. */
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_GAMMA_COMPENSATION_PAGE0);
+	if (rc)
+		goto unlock;
+	if (!stable) {
+		rc = -EIO;
+		goto unlock;
 	}
-	memset(print_buf, 0, OPLUS_DSI_CMD_PRINT_BUF_SIZE);
 
-	cnt = 0;
-	for (index = 0; index < A0020_GAMMA_COMPENSATION_READ_LENGTH; index++) {
-		cnt += snprintf(print_buf + cnt, OPLUS_DSI_CMD_PRINT_BUF_SIZE - cnt, "%02X ", regs1[index]);
-	}
-	LCD_INFO("after switch page 0x97 compensation regs0x%02X len=%d, buf=[%s]\n",
-			A0020_GAMMA_COMPENSATION_BAND_VALUE1, A0020_GAMMA_COMPENSATION_READ_LENGTH, print_buf);
-
-	cnt = 0;
-	for (index = 0; index < A0020_GAMMA_COMPENSATION_READ_LENGTH; index++) {
-		cnt += snprintf(print_buf + cnt, OPLUS_DSI_CMD_PRINT_BUF_SIZE - cnt, "%02X ", regs2[index]);
-	}
-	LCD_INFO("after switch page 0xBB compensation regs0x%02X len=%d, buf=[%s]\n",
-			A0020_GAMMA_COMPENSATION_BAND_VALUE2, A0020_GAMMA_COMPENSATION_READ_LENGTH, print_buf);
-
-	mutex_lock(&display->display_lock);
-	mutex_lock(&display->panel->panel_lock);
-	for (index = 0; index < display->panel->num_display_modes; index++) {
+	oplus_panel_scale_a0020_gamma(regs1);
+	oplus_panel_scale_a0020_gamma(regs2);
+	for (index = 0; index < panel->num_display_modes; index++) {
 		mode = &display->modes[index];
-		if (!mode) {
-			LCD_INFO("mode is null\n");
-			continue;
-		}
-		rc = oplus_panel_cmd_reg_replace_specific_row(panel, mode, DSI_CMD_GAMMA_COMPENSATION, regs1,
-		A0020_GAMMA_COMPENSATION_READ_LENGTH, 3/* rows of cmd */);
-		if (rc) {
-			DSI_ERR("DSI_CMD_GAMMA_COMPENSATION reg1 replace failed\n");
-			g_gamma_regs_read_done = false;
-			return -EFAULT;
-		}
+		rc = oplus_panel_cmd_reg_replace_specific_row(panel, mode,
+			DSI_CMD_GAMMA_COMPENSATION, regs1, sizeof(regs1), 3);
+		if (rc)
+			goto unlock;
 
-		rc = oplus_panel_cmd_reg_replace_specific_row(panel, mode, DSI_CMD_GAMMA_COMPENSATION, regs2,
-		A0020_GAMMA_COMPENSATION_READ_LENGTH, 7/* rows of cmd */);
-		if (rc) {
-			DSI_ERR("DSI_CMD_GAMMA_COMPENSATION reg2 replace failed\n");
-			g_gamma_regs_read_done = false;
-			return -EFAULT;
-		}
-		LCD_INFO("display mode%d had completed gamma compensation\n", index);
+		rc = oplus_panel_cmd_reg_replace_specific_row(panel, mode,
+			DSI_CMD_GAMMA_COMPENSATION, regs2, sizeof(regs2), 7);
+		if (rc)
+			goto unlock;
 	}
-	mutex_unlock(&display->panel->panel_lock);
-	mutex_unlock(&display->display_lock);
 
+	g_gamma_regs_read_done = true;
+
+unlock:
+	mutex_unlock(&panel->panel_lock);
+	mutex_unlock(&display->display_lock);
 	return rc;
 }
