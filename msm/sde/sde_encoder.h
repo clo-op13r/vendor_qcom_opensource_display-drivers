@@ -766,8 +766,9 @@ int sde_encoder_idle_timer_immediate_expiry(struct drm_encoder *drm_enc);
  * @encoder:	encoder pointer
  * @frame_interval:	frame interval in ns
  * @ept_ns:	EPT value in ns
+ * Returns 0 if the encoder can handle the hint, or a negative errno.
  */
-void sde_encoder_early_ept_hint(struct drm_encoder *drm_enc, u64 frame_interval,
+int sde_encoder_early_ept_hint(struct drm_encoder *drm_enc, u64 frame_interval,
 		u64 ept_ns);
 
 /**

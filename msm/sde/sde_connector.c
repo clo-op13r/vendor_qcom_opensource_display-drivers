@@ -4864,7 +4864,8 @@ static int sde_connector_populate_mode_info(struct drm_connector *conn,
 		if (c_conn->dpu_dma_enabled)
 			sde_kms_info_add_keyint(info, "dpu_dma_enabled", 1);
 
-		if (c_conn->vrr_caps.vrr_support)
+		if (c_conn->vrr_caps.vrr_support && !c_conn->vrr_caps.video_mrr_support &&
+		    sde_kms->catalog->early_EPT_handling)
 			sde_kms_info_add_keyint(info, "early_ept_timeout",
 				IDLE_POWERCOLLAPSE_DURATION * NSEC_PER_MSEC);
 

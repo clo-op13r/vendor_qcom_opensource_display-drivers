@@ -6887,7 +6887,7 @@ void sde_encoder_handle_next_backlight_update(struct drm_encoder *drm_enc)
 			ns_to_ktime(blv_prevention_trigger), HRTIMER_MODE_REL);
 }
 
-void sde_encoder_early_ept_hint(struct drm_encoder *drm_enc, u64 frame_interval,
+int sde_encoder_early_ept_hint(struct drm_encoder *drm_enc, u64 frame_interval,
 		u64 ept_ns)
 {
 	struct sde_encoder_virt *sde_enc = NULL;
@@ -6895,6 +6895,7 @@ void sde_encoder_early_ept_hint(struct drm_encoder *drm_enc, u64 frame_interval,
 	struct sde_encoder_phys *phys_enc;
 	struct sde_encoder_vrr_cfg *vrr_cfg;
 	struct sde_kms *sde_kms;
+	u32 frame_rate, avr_step_fps;
 	u64 curr_time, collision_prevention_trigger = 0;
 	u64 nominal_vsync_ns, avr_step_in_ns;
 	bool collision_detected = false;
@@ -6903,22 +6904,25 @@ void sde_encoder_early_ept_hint(struct drm_encoder *drm_enc, u64 frame_interval,
 	struct sde_crtc *sde_crtc;
 
 	SDE_EVT32(SDE_EVTLOG_FUNC_ENTRY);
+	if (!drm_enc)
+		return -ENODEV;
+
 	sde_enc = to_sde_encoder_virt(drm_enc);
 
 	if (!sde_enc || !sde_enc->phys_encs[0]) {
 		SDE_ERROR("invalid params\n");
-		return;
+		return -ENODEV;
 	}
 	sde_kms = sde_encoder_get_kms(drm_enc);
 	if (!sde_kms) {
 		SDE_ERROR("invalid sde_kms\n");
-		return;
+		return -ENODEV;
 	}
 
 	if (sde_kms->debugfs_early_ept_handling ||
 			!sde_kms->catalog->early_EPT_handling) {
 		SDE_EVT32(SDE_EVTLOG_FUNC_CASE1, sde_kms->debugfs_early_ept_handling);
-		return;
+		return -EOPNOTSUPP;
 	}
 
 	phys_enc = sde_enc->phys_encs[0];
@@ -6931,7 +6935,7 @@ void sde_encoder_early_ept_hint(struct drm_encoder *drm_enc, u64 frame_interval,
 		SDE_ERROR("invalid CRTC: %d or crtc index: %d\n",
 			sde_enc->crtc == NULL,
 			sde_enc->crtc ? sde_enc->crtc->index : -EINVAL);
-		return;
+		return -ENODEV;
 	}
 
 	sde_encoder_early_wakeup(drm_enc);
@@ -6949,8 +6953,13 @@ void sde_encoder_early_ept_hint(struct drm_encoder *drm_enc, u64 frame_interval,
 		collision_detected = sde_encoder_check_collision(phys_enc, ept_ns);
 
 	if (!sde_kms->catalog->controlled_SR || collision_detected) {
-		nominal_vsync_ns = SEC_TO_NS/sde_enc->mode_info.frame_rate;
-		avr_step_in_ns = SEC_TO_NS/sde_enc->mode_info.avr_step_fps;
+		frame_rate = READ_ONCE(sde_enc->mode_info.frame_rate);
+		avr_step_fps = READ_ONCE(sde_enc->mode_info.avr_step_fps);
+		if (!frame_rate || !avr_step_fps)
+			return -EOPNOTSUPP;
+
+		nominal_vsync_ns = SEC_TO_NS / frame_rate;
+		avr_step_in_ns = SEC_TO_NS / avr_step_fps;
 		curr_time = ktime_get();
 
 		if (ktime_compare(hrtimer_get_expires(&phys_enc->sde_vrr_cfg.self_refresh_timer),
@@ -6992,6 +7001,8 @@ bypass_srtimer:
 			collision_prevention_trigger>>32, collision_prevention_trigger, ept_ns>>32,
 			ept_ns, curr_time>>32, curr_time);
 	}
+
+	return 0;
 }
 
 static void sde_encoder_phys_arp_sw_timer_frequency_stepping(struct sde_encoder_phys *phys_enc,

@@ -5445,13 +5445,14 @@ static void sde_kms_display_early_wakeup(struct drm_device *dev,
 	drm_connector_list_iter_end(&conn_iter);
 }
 
-static void sde_kms_display_early_ept_hint(struct drm_device *dev,
+static int sde_kms_display_early_ept_hint(struct drm_device *dev,
 	const int32_t connector_id, u64 frame_interval, u64 ept_ns)
 {
 	struct drm_connector_list_iter conn_iter;
 	struct drm_connector *conn;
 	struct drm_encoder *drm_enc;
 	struct sde_connector *c_conn;
+	int ret = -ENODEV, rc;
 
 	SDE_ATRACE_BEGIN("early_ept_hint");
 	SDE_EVT32(connector_id, frame_interval, ept_ns, ept_ns>>32);
@@ -5468,16 +5469,28 @@ static void sde_kms_display_early_ept_hint(struct drm_device *dev,
 			c_conn->connector_type != DRM_MODE_CONNECTOR_DSI)
 			continue;
 
+		if (!c_conn->vrr_caps.vrr_support || c_conn->vrr_caps.video_mrr_support) {
+			if (ret == -ENODEV)
+				ret = -EOPNOTSUPP;
+			continue;
+		}
+
 		if (conn->state && conn->state->best_encoder)
 			drm_enc = conn->state->best_encoder;
 		else
 			drm_enc = conn->encoder;
 
-		sde_encoder_early_ept_hint(drm_enc, frame_interval, ept_ns);
+		rc = sde_encoder_early_ept_hint(drm_enc, frame_interval, ept_ns);
+		if (ret)
+			ret = rc;
+		if (connector_id != DRM_MSM_WAKE_UP_ALL_DISPLAYS)
+			break;
 	}
 
 	drm_connector_list_iter_end(&conn_iter);
 	SDE_ATRACE_END("early_ept_hint");
+
+	return ret;
 }
 
 static int sde_kms_trigger_null_flush(struct msm_kms *kms)

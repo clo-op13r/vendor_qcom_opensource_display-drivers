@@ -2038,11 +2038,11 @@ static int msm_ioctl_display_early_ept(struct drm_device *dev, void *data,
 	SDE_EVT32(early_ept->connector_id, early_ept->frame_interval,
 		early_ept->ept_ns >> 32, early_ept->ept_ns);
 
-	if (kms && kms->funcs && kms->funcs->display_early_ept_hint)
-		kms->funcs->display_early_ept_hint(dev, early_ept->connector_id,
-			early_ept->frame_interval, early_ept->ept_ns);
+	if (!kms || !kms->funcs || !kms->funcs->display_early_ept_hint)
+		return -EOPNOTSUPP;
 
-	return 0;
+	return kms->funcs->display_early_ept_hint(dev, early_ept->connector_id,
+		early_ept->frame_interval, early_ept->ept_ns);
 }
 
 static const struct drm_ioctl_desc msm_ioctls[] = {

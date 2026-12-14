@@ -120,7 +120,7 @@ struct msm_kms_funcs {
 				 bool cmd_mode);
 	void (*display_early_wakeup)(struct drm_device *dev,
 				const int32_t connector_id);
-	void (*display_early_ept_hint)(struct drm_device *dev,
+	int (*display_early_ept_hint)(struct drm_device *dev,
 				const int32_t connector_id, u64 frame_interval, u64 ept_ns);
 	/* pm suspend/resume/freeze/restore hooks */
 	int (*pm_suspend)(struct device *dev);
