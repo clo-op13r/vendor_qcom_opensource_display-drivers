@@ -342,6 +342,8 @@ ssize_t oplus_adfr_set_min_fps_attr(struct kobject *obj,
 	struct kobj_attribute *attr, const char *buf, size_t count);
 ssize_t oplus_adfr_get_min_fps_attr(struct kobject *obj,
 	struct kobj_attribute *attr, char *buf);
+ssize_t oplus_adfr_get_min_fps_available_attr(struct kobject *obj,
+	struct kobj_attribute *attr, char *buf);
 
 #endif /* _OPLUS_ADFR_H_ */
 

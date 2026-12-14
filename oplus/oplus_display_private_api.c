@@ -2875,6 +2875,7 @@ static OPLUS_ATTR(adfr_config, S_IRUGO | S_IWUSR, oplus_adfr_get_config_attr, op
 static OPLUS_ATTR(mux_vsync_switch, S_IRUGO | S_IWUSR, oplus_adfr_get_mux_vsync_switch_attr, oplus_adfr_set_mux_vsync_switch_attr);
 static OPLUS_ATTR(test_te, S_IRUGO | S_IWUSR, oplus_adfr_get_test_te_attr, oplus_adfr_set_test_te_attr);
 static OPLUS_ATTR(min_fps, S_IRUGO | S_IWUSR, oplus_adfr_get_min_fps_attr, oplus_adfr_set_min_fps_attr);
+static OPLUS_ATTR(min_fps_available, 0444, oplus_adfr_get_min_fps_available_attr, NULL);
 #endif /* OPLUS_FEATURE_DISPLAY_ADFR */
 #ifdef OPLUS_FEATURE_DISPLAY_HIGH_PRECISION
 static OPLUS_ATTR(high_precision_rscc_set, S_IRUGO | S_IWUSR, oplus_display_get_high_precision_rscc,
@@ -2944,6 +2945,7 @@ static struct attribute *oplus_display_attrs[] = {
 	&oplus_attr_mux_vsync_switch.attr,
 	&oplus_attr_test_te.attr,
 	&oplus_attr_min_fps.attr,
+	&oplus_attr_min_fps_available.attr,
 #endif /* OPLUS_FEATURE_DISPLAY_ADFR */
 #ifdef OPLUS_FEATURE_DISPLAY_HIGH_PRECISION
 	&oplus_attr_high_precision_rscc_set.attr,
