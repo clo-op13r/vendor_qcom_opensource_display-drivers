@@ -937,6 +937,11 @@ int dsi_panel_tx_cmd_set_ext(struct dsi_panel *panel,
 	u32 count;
 	enum dsi_cmd_set_state state;
 	struct dsi_display_mode *mode;
+#ifdef OPLUS_FEATURE_DISPLAY
+	enum dsi_cmd_set_type original_type = type;
+	bool trace_started = false;
+	int selected_idx;
+#endif
 
 	if (!panel || !panel->cur_mode)
 		return -EINVAL;
@@ -965,16 +970,29 @@ int dsi_panel_tx_cmd_set_ext(struct dsi_panel *panel,
 #endif
 
 #ifdef OPLUS_FEATURE_DISPLAY
-	SDE_ATRACE_BEGIN(cmd_set_prop_map[type]);
-	oplus_panel_cmd_switch(panel, &type);
-	if (panel->pwm_params.directional_onepulse_switch) {
-		if (oplus_panel_pwm_switch_cmdq_delay_handle(panel, type))
-			return rc;
+	if (idx < DSI_CMD_SET_MAX) {
+		oplus_panel_cmd_switch(panel, &type);
+		oplus_panel_video_mode_aod_off_cmd_switch(panel, &type);
+
+		/* Use the PWM/AOD variant's payload after selecting its command set. */
+		selected_idx = dsi_cmd_type_to_index(type);
+		if (selected_idx >= 0 && selected_idx < DSI_CMD_SET_MAX &&
+		    mode->priv_info->cmd_sets[selected_idx].count) {
+			idx = selected_idx;
+		} else {
+			type = original_type;
+		}
+
+		if (panel->pwm_params.directional_onepulse_switch &&
+		    oplus_panel_pwm_switch_cmdq_delay_handle(panel, type))
+			return 0;
+
+		SDE_ATRACE_BEGIN(cmd_set_prop_map[type]);
+		trace_started = true;
+		oplus_panel_cmdq_pack_handle(panel, type, true);
+		oplus_panel_vid_cmdp_handle(panel, type);
+		oplus_panel_cmd_print(panel, type);
 	}
-	oplus_panel_video_mode_aod_off_cmd_switch(panel, &type);
-	oplus_panel_cmdq_pack_handle(panel, type, true);
-	oplus_panel_vid_cmdp_handle(panel, type);
-	oplus_panel_cmd_print(panel, type);
 #endif /* OPLUS_FEATURE_DISPLAY */
 
 	cmds = mode->priv_info->cmd_sets[idx].cmds;
@@ -1027,6 +1045,10 @@ int dsi_panel_tx_cmd_set_ext(struct dsi_panel *panel,
 		}
 	}
 error:
+#ifdef OPLUS_FEATURE_DISPLAY
+	if (trace_started)
+		SDE_ATRACE_END(cmd_set_prop_map[type]);
+#endif
 	return rc;
 }
 

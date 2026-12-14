@@ -32,7 +32,6 @@ extern u32 oplus_last_backlight;
 extern bool refresh_rate_change;
 static u32 pwm_switch_cmd_restore = 0;
 static u32 pwm_switch_state_before = 0;
-static bool last_enable_state = false;
 bool oplus_pwm_onepluse_switch = false;
 u32 bl_lvl = 0;
 static u32 pwm_switch_next_cmdq = 0;
@@ -907,10 +906,30 @@ ssize_t oplus_set_pwm_turbo_debug(struct kobject *obj,
 int oplus_panel_update_pwm_pulse_lock(struct dsi_panel *panel, uint32_t enabled)
 {
 	int rc = 0;
-	unsigned int refresh_rate = panel->cur_mode->timing.refresh_rate;
-	unsigned int us_per_frame = panel->cur_mode->priv_info->vsync_period;
+	unsigned int refresh_rate, us_per_frame;
+	u32 old_enabled, old_dynamic;
+	int old_mutual_fps_flag;
+	bool old_state_changed;
+
+	if (enabled > ONE_ONE_PULSE)
+		return -EINVAL;
 
 	mutex_lock(&panel->panel_lock);
+	if (!panel->cur_mode || !panel->cur_mode->priv_info ||
+	    panel->power_mode != SDE_MODE_DPMS_ON) {
+		rc = -EINVAL;
+		goto unlock;
+	}
+
+	old_enabled = panel->pwm_params.pwm_onepulse_enabled;
+	if (enabled == old_enabled)
+		goto unlock;
+
+	refresh_rate = panel->cur_mode->timing.refresh_rate;
+	us_per_frame = panel->cur_mode->priv_info->vsync_period;
+	old_dynamic = panel->pwm_params.oplus_dynamic_pulse;
+	old_mutual_fps_flag = panel->pwm_params.oplus_pulse_mutual_fps_flag;
+	old_state_changed = panel->pwm_params.oplus_pwm_switch_state_changed;
 	panel->pwm_params.pwm_onepulse_enabled = enabled;
 
 	if (!strcmp(panel->name, "enzo boe_ili7838e 1264 2780 evt dsc cmd mode panel")
@@ -982,14 +1001,19 @@ int oplus_panel_update_pwm_pulse_lock(struct dsi_panel *panel, uint32_t enabled)
 		}
 	}
 
-	mutex_unlock(&panel->panel_lock);
-
-	if (last_enable_state != panel->pwm_params.pwm_onepulse_enabled) {
-		oplus_adfr_set_min_fps_updated(panel);
+	if (rc) {
+		panel->pwm_params.pwm_onepulse_enabled = old_enabled;
+		panel->pwm_params.oplus_dynamic_pulse = old_dynamic;
+		panel->pwm_params.oplus_pulse_mutual_fps_flag = old_mutual_fps_flag;
+		panel->pwm_params.oplus_pwm_switch_state_changed = old_state_changed;
+		goto unlock;
 	}
-	panel->pwm_params.oplus_last_dynamic_pulse = panel->pwm_params.oplus_dynamic_pulse;
-	last_enable_state = panel->pwm_params.pwm_onepulse_enabled;
 
+	panel->pwm_params.oplus_last_dynamic_pulse = panel->pwm_params.oplus_dynamic_pulse;
+	oplus_adfr_set_min_fps_updated(panel);
+
+unlock:
+	mutex_unlock(&panel->panel_lock);
 	return rc;
 }
 
@@ -1054,12 +1078,6 @@ int oplus_display_panel_set_pwm_pulse(void *data)
 	}
 
 	LCD_INFO("Set pwm onepulse status: %d\n", *enabled);
-
-	if (*enabled == panel->pwm_params.pwm_onepulse_enabled) {
-		LCD_WARN("Skip setting duplicate pwm onepulse status: %d\n", *enabled);
-		rc = -EFAULT;
-		return rc;
-	}
 
 	mutex_lock(&display->display_lock);
 	rc = oplus_panel_update_pwm_pulse_lock(panel, *enabled);
@@ -1135,14 +1153,16 @@ ssize_t oplus_set_pwm_pulse_debug(struct kobject *obj,
 	rc = kstrtou32(buf, 10, &enabled);
 	if (rc) {
 		LCD_WARN("%s cannot be converted to u32", buf);
-		return count;
+		return rc;
 	}
 	LCD_INFO("Set pwm onepulse status: %d\n", enabled);
 
 	mutex_lock(&display->display_lock);
-	oplus_panel_update_pwm_pulse_lock(panel, enabled);
+	rc = oplus_panel_update_pwm_pulse_lock(panel, enabled);
 	mutex_unlock(&display->display_lock);
 
+	if (rc)
+		return rc;
 	return count;
 }
 

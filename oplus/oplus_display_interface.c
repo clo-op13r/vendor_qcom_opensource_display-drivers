@@ -202,7 +202,7 @@ int oplus_panel_cmd_switch(struct dsi_panel *panel, enum dsi_cmd_set_type *type)
 		}
 		if (panel->pwm_params.oplus_dynamic_pulse == ONE_ONE_PULSE
 			|| (panel->pwm_params.oplus_dynamic_pulse == ONE_EIGHTEEN_PULSE
-			&& panel->bl_config.bl_level > 1162)) {
+			&& panel->bl_config.bl_level > panel->pwm_params.pwm_bl_threshold)) {
 			switch (*type) {
 			case DSI_CMD_SET_TIMING_SWITCH:
 				*type = DSI_CMD_TIMMING_PWM_SWITCH_ONEPULSE;
